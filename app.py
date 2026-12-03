@@ -2,7 +2,10 @@ import os
 import time
 import random
 import urllib.parse
+import io
 from flask import Flask, render_template, request, jsonify, Response
+from docx import Document
+from pypdf import PdfReader
 from textblob import TextBlob
 from dotenv import load_dotenv
 import rime_service
@@ -11,6 +14,7 @@ import voice_agent
 load_dotenv()
 
 app = Flask(__name__)
+app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
 
 # Telemetry session state for Hackathon Voice & Interruption Benchmarking
 TELEMETRY = {
@@ -263,6 +267,46 @@ def analyze():
 
 TECHNICAL_SKILLS = ["python", "javascript", "html", "css", "sql", "git", "react", "node", "flask", "django", "aws", "docker", "kubernetes", "java", "c++", "ruby", "php", "typescript", "mongodb", "postgresql"]
 IMPACT_WORDS = ["developed", "implemented", "designed", "managed", "led", "optimized", "increased", "reduced", "solved", "created", "built", "delivered"]
+
+@app.route("/extract-resume", methods=["POST"])
+def extract_resume():
+    uploaded = request.files.get("resume")
+    if not uploaded or not uploaded.filename:
+        return jsonify({"error": "Choose a PDF or DOCX resume to upload."}), 400
+
+    extension = uploaded.filename.rsplit(".", 1)[-1].lower() if "." in uploaded.filename else ""
+    if extension not in {"pdf", "docx"}:
+        return jsonify({"error": "Upload a PDF or Word document (.docx)."}), 400
+
+    raw_file = uploaded.read(10 * 1024 * 1024 + 1)
+    if len(raw_file) > 10 * 1024 * 1024:
+        return jsonify({"error": "The file is too large. Maximum size is 10 MB."}), 413
+
+    try:
+        if extension == "pdf":
+            pdf = PdfReader(io.BytesIO(raw_file))
+            if pdf.is_encrypted:
+                return jsonify({"error": "This PDF is password-protected. Please upload an unlocked copy."}), 400
+            pages = pdf.pages[:100]
+            extracted_text = "\\n".join(page.extract_text() or "" for page in pages)
+        else:
+            document = Document(io.BytesIO(raw_file))
+            parts = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
+            for table in document.tables:
+                for row in table.rows:
+                    row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
+                    if row_text:
+                        parts.append(row_text)
+            extracted_text = "\\n".join(parts)
+    except Exception:
+        return jsonify({"error": "This file could not be read. Please check that it is a valid PDF or DOCX document."}), 400
+
+    extracted_text = extracted_text.strip()[:300000]
+    if not extracted_text:
+        return jsonify({"error": "No selectable text was found. Scanned PDFs need OCR before upload."}), 400
+
+    return jsonify({"filename": uploaded.filename, "text": extracted_text})
+
 
 @app.route("/analyze-portfolio", methods=["POST"])
 def analyze_portfolio():
