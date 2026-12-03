@@ -1,120 +1,109 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Technical Quiz · AI Interviewer</title>
     <link rel="icon" type="image/svg+xml" href="/static/minterviewer_logo.svg">
     <link rel="stylesheet" href="/static/style.css">
 </head>
-<body>
-
+<body class="technical-quiz-page">
 <div class="top-bar">
-    <div class="nav-content" onclick="window.location.href='/';">
-        <img src="/static/logo.png" class="nav-logo">
-        <span class="brand-name">AI Interviewer</span>
-    </div>
-    <div class="nav-links">
-        <a href="/interview" class="nav-link">🎙️ Voice Studio</a>
-        <a href="/quiz" class="nav-link" style="opacity: 1; color: #00e5a3; font-weight: bold;">Technical Quiz</a>
+    <a class="nav-content" href="/interview">
+        <img src="/static/minterviewer_logo.svg" class="nav-logo" alt="">
+        <span class="brand-name">Minterviewer</span>
+    </a>
+    <nav class="nav-links" aria-label="Main navigation">
+        <a href="/interview" class="nav-link">Voice Studio</a>
+        <a href="/quiz" class="nav-link active">Technical Quiz</a>
         <a href="/portfolio_page" class="nav-link">Portfolio Analysis</a>
-        <a href="/login" class="nav-link" style="color: #cbd5e1; border: 1px solid rgba(0, 229, 163, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 12px;">Sign Out</a>
-    </div>
+    </nav>
 </div>
-
-<div class="container" id="chat-container">
-    <!-- Topic Selection -->
-    <div id="topic-selection" style="text-align: center; margin-top: 20px;">
-        <h2>Select Your Technical Topic</h2>
-        <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 15px; margin-top: 20px;">
-            <button class="nextModule" onclick="startTechnicalQuiz('web')">Web Development</button>
-            <button class="nextModule" onclick="startTechnicalQuiz('backend')">Backend</button>
-            <button class="nextModule" onclick="startTechnicalQuiz('api')">API</button>
-            <button class="nextModule" onclick="startTechnicalQuiz('ai_ds_ml')">AI / Data Science / ML</button>
+<main class="quiz-shell">
+    <section id="topic-selection" class="quiz-panel">
+        <div class="quiz-eyebrow">PRACTICE MODE</div>
+        <h1>Choose your challenge</h1>
+        <p class="quiz-intro">Pick a topic to start a short knowledge check. Your score appears when you finish.</p>
+        <div class="quiz-topic-grid">
+            <button class="quiz-topic-card" onclick="startTechnicalQuiz('web')"><span class="quiz-topic-icon">⌘</span><span><strong>Web Development</strong><small>HTML, CSS and JavaScript</small></span><b>→</b></button>
+            <button class="quiz-topic-card" onclick="startTechnicalQuiz('backend')"><span class="quiz-topic-icon">▤</span><span><strong>Backend</strong><small>Databases and server design</small></span><b>→</b></button>
+            <button class="quiz-topic-card" onclick="startTechnicalQuiz('api')"><span class="quiz-topic-icon">⇄</span><span><strong>API Design</strong><small>HTTP and integration basics</small></span><b>→</b></button>
+            <button class="quiz-topic-card" onclick="startTechnicalQuiz('ai_ds_ml')"><span class="quiz-topic-icon">✳</span><span><strong>AI, Data &amp; ML</strong><small>Models, data and evaluation</small></span><b>→</b></button>
         </div>
-    </div>
-
-    <!-- Quiz Area -->
-    <div id="quiz-area" style="display: none; text-align: center; margin-top: 20px;">
-        <h2 id="question-text"></h2>
-        <div id="options-container" style="display: flex; flex-direction: column; gap: 10px; margin-top: 20px;"></div>
-    </div>
-
-    <!-- Results Area -->
-    <div id="results-area" style="display: none; text-align: center; margin-top: 20px;">
-        <h2>Quiz Results</h2>
-        <p id="score-text"></p>
-        <p id="level-text"></p>
-        <button class="nextModule" onclick="location.reload()">Try Another Topic</button>
-        <button class="nextModule" onclick="window.location.href='/';">Back to Home</button>
-    </div>
-</div>
-
-<div class="chat-input-bar">
-    <button class="icon-btn next" title="Back to Interview" onclick="window.location.href='/';">🏠</button>
-</div>
-
+    </section>
+    <section id="quiz-area" class="quiz-panel" style="display:none" aria-live="polite">
+        <div class="quiz-question-top"><span id="quiz-topic-label" class="quiz-eyebrow"></span><button class="quiz-text-button" onclick="backToTopics()">Exit quiz</button></div>
+        <div class="quiz-progress-label"><span id="question-count"></span><span id="progress-percent"></span></div>
+        <div class="quiz-progress"><div id="progress-fill"></div></div>
+        <h1 id="question-text"></h1>
+        <div id="options-container" class="quiz-options"></div>
+        <p id="quiz-error" class="quiz-error" role="alert"></p>
+    </section>
+    <section id="results-area" class="quiz-panel quiz-results" style="display:none">
+        <div class="quiz-eyebrow">CHALLENGE COMPLETE</div>
+        <h1>Your results</h1>
+        <div class="quiz-score"><strong id="score-text"></strong><span id="level-text"></span></div>
+        <div id="answer-review" class="quiz-review"></div>
+        <div class="quiz-result-actions"><button class="quiz-primary" onclick="backToTopics()">Choose another topic</button><a class="quiz-secondary" href="/portfolio_page">Analyze your portfolio</a></div>
+    </section>
+</main>
 <script>
-    let currentQuestions = [];
-    let currentQuestionIndex = 0;
-    let userAnswers = [];
-    let selectedTopic = "";
-
-    function startTechnicalQuiz(topic) {
-        selectedTopic = topic;
-        fetch(`/technical-questions/${topic}`)
-            .then(res => res.json())
-            .then(data => {
-                currentQuestions = data;
-                currentQuestionIndex = 0;
-                userAnswers = [];
-                document.getElementById("topic-selection").style.display = "none";
-                document.getElementById("quiz-area").style.display = "block";
-                showQuestion();
-            });
-    }
-
-    function showQuestion() {
-        if (currentQuestionIndex >= currentQuestions.length) {
-            submitResults();
-            return;
-        }
-
-        const q = currentQuestions[currentQuestionIndex];
-        document.getElementById("question-text").innerText = q.question;
-        const container = document.getElementById("options-container");
-        container.innerHTML = "";
-
-        q.options.forEach((opt, index) => {
-            const btn = document.createElement("button");
-            btn.className = "nextModule";
-            btn.style.width = "100%";
-            btn.innerText = opt;
-            btn.onclick = () => {
-                userAnswers.push(index);
-                currentQuestionIndex++;
-                showQuestion();
-            };
-            container.appendChild(btn);
-        });
-    }
-
-    function submitResults() {
-        document.getElementById("quiz-area").style.display = "none";
-        fetch("/submit-technical-quiz", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-                topic: selectedTopic,
-                answers: userAnswers
-            })
-        })
-        .then(res => res.json())
-        .then(data => {
-            document.getElementById("results-area").style.display = "block";
-            document.getElementById("score-text").innerText = `Score: ${data.score}% (${data.correct}/${data.total})`;
-            document.getElementById("level-text").innerText = `Level: ${data.level}`;
-        });
-    }
+let currentQuestions=[], currentQuestionIndex=0, userAnswers=[], selectedTopic="", importedQuiz=false;
+const topicNames={web:"Web Development",backend:"Backend",api:"API Design",ai_ds_ml:"AI, Data & ML"};
+function startTechnicalQuiz(topic){
+    selectedTopic=topic; importedQuiz=false;
+    fetch(`/technical-questions/${encodeURIComponent(topic)}`).then(r=>{if(!r.ok)throw new Error();return r.json();})
+    .then(data=>beginQuiz(data,topicNames[topic]||topic)).catch(()=>showQuizError("Questions could not be loaded. Please try again."));
+}
+function beginQuiz(questions,label){
+    currentQuestions=questions; currentQuestionIndex=0; userAnswers=[];
+    document.getElementById("quiz-topic-label").textContent=label;
+    document.getElementById("topic-selection").style.display="none";
+    document.getElementById("results-area").style.display="none";
+    document.getElementById("quiz-area").style.display="block";
+    showQuestion();
+}
+function showQuestion(){
+    if(currentQuestionIndex>=currentQuestions.length){submitResults();return;}
+    const q=currentQuestions[currentQuestionIndex];
+    document.getElementById("question-count").textContent=`QUESTION ${currentQuestionIndex+1} OF ${currentQuestions.length}`;
+    const pct=Math.round(currentQuestionIndex/currentQuestions.length*100);
+    document.getElementById("progress-percent").textContent=pct+"%";
+    document.getElementById("progress-fill").style.width=pct+"%";
+    document.getElementById("question-text").textContent=q.question;
+    const container=document.getElementById("options-container"); container.replaceChildren();
+    q.options.forEach((opt,index)=>{
+        const btn=document.createElement("button"); btn.className="quiz-option"; btn.type="button";
+        btn.innerHTML='<span class="quiz-option-letter"></span><span class="quiz-option-copy"></span><span class="quiz-option-mark" aria-hidden="true">→</span>';
+        btn.querySelector(".quiz-option-letter").textContent=String.fromCharCode(65+index);
+        btn.querySelector(".quiz-option-copy").textContent=opt;
+        btn.onclick=()=>{userAnswers.push(index);currentQuestionIndex++;showQuestion();};
+        container.appendChild(btn);
+    });
+    document.getElementById("quiz-error").textContent="";
+}
+function submitResults(){
+    document.getElementById("quiz-area").style.display="none";
+    const correct=userAnswers.reduce((n,a,i)=>n+(a===currentQuestions[i].answer?1:0),0);
+    const score=Math.round(correct/currentQuestions.length*100);
+    const level=score>=80?"Advanced":score>=50?"Intermediate":"Beginner";
+    document.getElementById("score-text").textContent=score+"%";
+    document.getElementById("level-text").textContent=`${correct} correct out of ${currentQuestions.length} · ${level}`;
+    const review=document.getElementById("answer-review"); review.replaceChildren();
+    currentQuestions.forEach((q,i)=>{
+        const row=document.createElement("div"); row.className="quiz-review-row "+(userAnswers[i]===q.answer?"correct":"incorrect");
+        const title=document.createElement("strong"); title.textContent=q.question;
+        const detail=document.createElement("span"); detail.textContent=userAnswers[i]===q.answer?"Correct":`Correct answer: ${q.options[q.answer]}`;
+        row.append(title,detail); review.appendChild(row);
+    });
+    document.getElementById("results-area").style.display="block";
+    document.getElementById("progress-fill").style.width="100%";
+}
+function showQuizError(message){document.getElementById("quiz-error").textContent=message;}
+function backToTopics(){
+    document.getElementById("quiz-area").style.display="none"; document.getElementById("results-area").style.display="none";
+    document.getElementById("topic-selection").style.display="block";
+}
 </script>
-
 </body>
 </html>
