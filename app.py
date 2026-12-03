@@ -101,7 +101,6 @@ TECHNICAL_QUESTIONS = {
         {"question": "What does HTML stand for?", "options": ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink and Text Markup Language"], "answer": 0},
         {"question": "Which CSS property is used to change the background color?", "options": ["color", "background-color", "bgcolor"], "answer": 1},
         {"question": "What is the purpose of 'use strict' in JavaScript?", "options": ["Forces strict variable naming", "Enables strict mode for better error handling", "Prevents use of global variables"], "answer": 1}
-,
         {"question":"Which HTML element is intended for the main page content?","options":["<main>","<section>","<content>","<body-main>"],"answer":0},
         {"question":"What does CSS Grid primarily help you create?","options":["Two-dimensional layouts","Database tables","Animations only","Server routes"],"answer":0},
         {"question":"Which JavaScript method creates a new array by transforming each item?","options":["filter()","map()","reduceRight()","sort()"],"answer":1},
@@ -112,7 +111,6 @@ TECHNICAL_QUESTIONS = {
         {"question": "What is the primary purpose of a database index?", "options": ["To encrypt data", "To speed up data retrieval", "To reduce storage space"], "answer": 1},
         {"question": "Which HTTP method is most appropriate for creating a new resource?", "options": ["GET", "PUT", "POST"], "answer": 2},
         {"question": "What does ACID stand for in database transactions?", "options": ["Atomicity, Consistency, Isolation, Durability", "Accuracy, Complexity, Integrity, Design", "Access, Control, Identification, Distribution"], "answer": 0}
-,
         {"question":"What does a database transaction help ensure?","options":["A group of operations succeeds or fails as a unit","Every query is cached","Tables have no indexes","Data is always public"],"answer":0},
         {"question":"Which HTTP status code usually means a resource was not found?","options":["201","301","404","503"],"answer":2},
         {"question":"What is the purpose of a database migration?","options":["Version and apply schema changes","Compress database backups","Encrypt every query","Create UI components"],"answer":0},
@@ -123,13 +121,11 @@ TECHNICAL_QUESTIONS = {
         {"question": "What does REST stand for?", "options": ["Representational State Transfer", "Remote Extension Service Tool", "Resource Exchange Standard Template"], "answer": 0},
         {"question": "Which HTTP status code represents a successful resource creation?", "options": ["200 OK", "201 Created", "204 No Content"], "answer": 1},
         {"question": "What is the main format used in modern Web APIs?", "options": ["XML", "CSV", "JSON"], "answer": 2}
-,
         {"question":"What does an HTTP 401 response generally indicate?","options":["Authentication is required or invalid","The server has permanently moved","The request succeeded","The resource was created"],"answer":0},
         {"question":"Which HTTP method is generally safe and intended to retrieve data?","options":["POST","PATCH","GET","DELETE"],"answer":2},
         {"question":"What is pagination used for in an API?","options":["Splitting large result sets into smaller pages","Encrypting response bodies","Validating passwords","Changing HTTP methods"],"answer":0},
         {"question":"What does an idempotent operation mean?","options":["Repeating it has the same intended effect as doing it once","It always returns an empty response","It can only be called once","It never changes server state"],"answer":0},
         {"question":"Which header commonly tells a server the request body is JSON?","options":["Accept-Language","Content-Type","Cache-Control","Location"],"answer":1}
-,
         {"question":"What is a validation set mainly used for?","options":["Tuning model choices during development","Replacing all training data","Encrypting model weights","Measuring network latency"],"answer":0},
         {"question":"What does a classification model predict?","options":["A category or class","Only a continuous number","A database schema","A source-code patch"],"answer":0},
         {"question":"Why are features often scaled before training?","options":["To put numeric inputs on comparable ranges","To remove all labels","To increase the number of classes","To guarantee perfect accuracy"],"answer":0},
