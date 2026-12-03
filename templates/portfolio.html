@@ -36,7 +36,7 @@
             ></textarea>
             
             <div class="portfolio-submit-row">
-                <button class="nextModule portfolio-generate" onclick="analyzePortfolio()">Generate Report ➜</button>
+                <button id="portfolio-generate" class="nextModule portfolio-generate" onclick="analyzePortfolio()">Generate Report ➜</button>
             </div>
         </div>
     </div>
@@ -63,6 +63,10 @@
                     <h4 class="report-metric-title">Impact Velocity</h4>
                     <div id="impacts-found" class="report-metric-content"></div>
                 </div>
+                <div class="report-metric">
+                    <h4 class="report-metric-title">Communication Tone</h4>
+                    <div id="tone-score" class="report-metric-content"></div>
+                </div>
             </div>
 
             <div class="report-feedback">
@@ -83,14 +87,50 @@
 </div>
 
 <script>
+    document.getElementById("portfolio-folder").addEventListener("change", importPortfolioFolder);
+    const textExtensions = new Set(["txt","md","py","js","jsx","ts","tsx","html","css","json","yml","yaml","java","c","h","cpp","go","rs","php","rb","sql"]);
+    const skipFolders = new Set([".git","node_modules","venv",".venv","__pycache__","dist","build","target"]);
+
+    async function importPortfolioFolder(event) {
+        const files = Array.from(event.target.files || []);
+        if (!files.length) return;
+        const selected = files.filter(file => {
+            const path = file.webkitRelativePath || file.name;
+            const parts = path.split("/");
+            const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
+            return textExtensions.has(extension) && !parts.some(part => skipFolders.has(part.toLowerCase()));
+        }).slice(0, 40);
+        if (!selected.length) {
+            document.getElementById("folder-status").textContent = "No supported text or code files found in that folder.";
+            return;
+        }
+        let remaining = 300000;
+        const sections = [];
+        for (const file of selected) {
+            if (remaining <= 0) break;
+            if (file.size > 120000) continue;
+            const content = (await file.text()).slice(0, remaining);
+            if (!content.trim()) continue;
+            const path = file.webkitRelativePath || file.name;
+            sections.push("===== " + path + " =====\\n" + content);
+            remaining -= content.length;
+        }
+        if (!sections.length) {
+            document.getElementById("folder-status").textContent = "No readable files under the import size limit were found.";
+            return;
+        }
+        document.getElementById("portfolio-text").value = sections.join("\\n\\n");
+        document.getElementById("folder-status").textContent = `Imported ${sections.length} files. Review the text before generating your report.`;
+    }
+
     function analyzePortfolio() {
         const text = document.getElementById("portfolio-text").value;
         if (!text.trim()) {
-            alert("Please paste some text first!");
+            alert("Paste portfolio text or import a project folder first.");
             return;
         }
 
-        const btn = document.querySelector(".nextModule");
+        const btn = document.getElementById("portfolio-generate");
         btn.innerText = "Analyzing...";
         btn.disabled = true;
 
