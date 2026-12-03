@@ -1302,3 +1302,12 @@ body.interview-page {
         gap: 8px;
     }
 }
+
+
+.portfolio-import-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.portfolio-folder-input{display:none}
+.portfolio-import-button{min-height:40px;padding:9px 14px;color:#d9eee2;background:rgba(0,229,163,.07);border:1px solid rgba(0,229,163,.32);border-radius:8px;font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+.portfolio-import-button:hover{background:rgba(0,229,163,.13);border-color:rgba(0,229,163,.55)}
+.portfolio-folder-status{color:#8e9c94;font-size:12px;line-height:1.5}
+.portfolio-page .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:640px){.portfolio-page .report-metrics{grid-template-columns:1fr}}
