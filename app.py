@@ -3,7 +3,13 @@ import time
 import random
 import urllib.parse
 import io
-from flask import Flask, render_template, request, jsonify, Response
+import sqlite3
+import secrets
+from functools import wraps
+from flask import Flask, render_template, request, jsonify, Response, session, redirect, url_for
+from werkzeug.security import generate_password_hash, check_password_hash
+import psycopg
+from psycopg.rows import dict_row
 from docx import Document
 from pypdf import PdfReader
 from textblob import TextBlob
@@ -15,6 +21,68 @@ load_dotenv()
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
+app.config.update(
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("RENDER") == "true",
+)
+DATABASE_URL = os.environ.get("DATABASE_URL", "").replace("postgres://", "postgresql://", 1)
+DATABASE_PATH = os.environ.get("DATABASE_PATH", os.path.join(os.path.dirname(__file__), "users.db"))
+
+
+def open_user_database():
+    if DATABASE_URL:
+        return psycopg.connect(DATABASE_URL, row_factory=dict_row)
+    os.makedirs(os.path.dirname(os.path.abspath(DATABASE_PATH)), exist_ok=True)
+    connection = sqlite3.connect(DATABASE_PATH, timeout=15)
+    connection.row_factory = sqlite3.Row
+    return connection
+
+
+def initialize_user_database():
+    connection = open_user_database()
+    try:
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                email TEXT PRIMARY KEY,
+                full_name TEXT NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.commit()
+    finally:
+        connection.close()
+
+
+def get_user_by_email(email):
+    connection = open_user_database()
+    try:
+        marker = "%s" if DATABASE_URL else "?"
+        return connection.execute(
+            f"SELECT email, full_name, password_hash FROM users WHERE email = {marker}",
+            (email,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
+initialize_user_database()
+
+
+@app.before_request
+def enforce_account_login():
+    allowed_endpoints = {"home", "login", "signup", "logout", "static"}
+    if request.endpoint is None or request.endpoint in allowed_endpoints:
+        return None
+    if session.get("user_email"):
+        return None
+    if request.path.startswith("/api/") or request.method != "GET":
+        return jsonify({"error": "Please sign in to use this feature."}), 401
+    return redirect(url_for("home"))
+
+
 
 # Telemetry session state for Hackathon Voice & Interruption Benchmarking
 TELEMETRY = {
@@ -146,9 +214,83 @@ TECHNICAL_QUESTIONS = {
 FILLER_WORDS = ["um", "uh", "like", "actually", "basically", "you know"]
 
 @app.route("/")
-@app.route("/login")
 def home():
+    if session.get("user_email"):
+        return redirect(url_for("interview_page"))
     return render_template("login.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "GET":
+        if session.get("user_email"):
+            return redirect(url_for("interview_page"))
+        return render_template("login.html")
+
+    data = request.get_json(silent=True) or request.form
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
+    if not email or not password:
+        return jsonify({"error": "Enter your email and password."}), 400
+
+    user = get_user_by_email(email)
+    if not user or not check_password_hash(user["password_hash"], password):
+        return jsonify({"error": "The email or password is incorrect."}), 401
+
+    session.clear()
+    session["user_email"] = user["email"]
+    session["user_name"] = user["full_name"]
+    return jsonify({"success": True})
+
+
+@app.route("/signup", methods=["POST"])
+def signup():
+    data = request.get_json(silent=True) or request.form
+    full_name = str(data.get("name", "")).strip()
+    email = str(data.get("email", "")).strip().lower()
+    password = str(data.get("password", ""))
+
+    if len(full_name) < 2:
+        return jsonify({"error": "Enter your name to create an account."}), 400
+    if len(full_name) > 100:
+        return jsonify({"error": "Name must be 100 characters or fewer."}), 400
+    email_domain = email.rsplit("@", 1)[-1]
+    if email.count("@") != 1 or not email_domain or "." not in email_domain:
+        return jsonify({"error": "Enter a valid email address."}), 400
+    if len(password) < 8:
+        return jsonify({"error": "Choose a password with at least 8 characters."}), 400
+    if len(password) > 256:
+        return jsonify({"error": "Password must be 256 characters or fewer."}), 400
+    if get_user_by_email(email):
+        return jsonify({"error": "An account with that email already exists. Sign in instead."}), 409
+
+    connection = open_user_database()
+    try:
+        marker = "%s" if DATABASE_URL else "?"
+        connection.execute(
+            f"INSERT INTO users (email, full_name, password_hash) VALUES ({marker}, {marker}, {marker})",
+            (email, full_name, generate_password_hash(password)),
+        )
+        connection.commit()
+    except Exception:
+        connection.rollback()
+        if get_user_by_email(email):
+            return jsonify({"error": "An account with that email already exists. Sign in instead."}), 409
+        raise
+    finally:
+        connection.close()
+
+    session.clear()
+    session["user_email"] = email
+    session["user_name"] = full_name
+    return jsonify({"success": True})
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("home"))
+
 
 @app.route("/interview")
 @app.route("/studio")
