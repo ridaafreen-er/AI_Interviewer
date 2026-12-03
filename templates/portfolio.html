@@ -112,14 +112,14 @@
             const content = (await file.text()).slice(0, remaining);
             if (!content.trim()) continue;
             const path = file.webkitRelativePath || file.name;
-            sections.push("===== " + path + " =====\\n" + content);
+            sections.push("===== " + path + " =====\n" + content);
             remaining -= content.length;
         }
         if (!sections.length) {
             document.getElementById("folder-status").textContent = "No readable files under the import size limit were found.";
             return;
         }
-        document.getElementById("portfolio-text").value = sections.join("\\n\\n");
+        document.getElementById("portfolio-text").value = sections.join("\n\n");
         document.getElementById("folder-status").textContent = `Imported ${sections.length} files. Review the text before generating your report.`;
     }
 
