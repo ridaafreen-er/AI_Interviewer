@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  <defs>
+    <linearGradient id="mintGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5c4" />
+      <stop offset="100%" stop-color="#00dc94" />
+    </linearGradient>
+    <filter id="mintGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+  <rect width="48" height="48" rx="13" fill="url(#mintGrad)" />
+  <g transform="translate(10, 9.5) scale(1.18)" fill="none" stroke="#05171d" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 4.5a3 3 0 0 0-5.8 1 3.5 3.5 0 0 0-2 5.5 3.5 3.5 0 0 0 .8 6 3.5 3.5 0 0 0 7 1.5"/>
+    <path d="M12 4.5a3 3 0 0 1 5.8 1 3.5 3.5 0 0 1 2 5.5 3.5 3.5 0 0 1-.8 6 3.5 3.5 0 0 1-7 1.5"/>
+    <path d="M12 4.5V18.2"/>
+    <path d="M7.2 9.8h1.4"/>
+    <path d="M15.4 9.8h1.4"/>
+    <path d="M7.2 14.2h1.4"/>
+    <path d="M15.4 14.2h1.4"/>
+  </g>
+</svg>
+

@@ -1,8 +1,26 @@
-from flask import Flask, render_template, request, jsonify
-from textblob import TextBlob
+import os
+import time
 import random
+import urllib.parse
+from flask import Flask, render_template, request, jsonify, Response
+from textblob import TextBlob
+from dotenv import load_dotenv
+import rime_service
+import voice_agent
+
+load_dotenv()
 
 app = Flask(__name__)
+
+# Telemetry session state for Hackathon Voice & Interruption Benchmarking
+TELEMETRY = {
+    "total_turns": 0,
+    "total_interruptions": 0,
+    "interruption_types": {},
+    "barge_in_latencies": [],
+    "total_filler_words": 0,
+    "questions_asked": 0
+}
 
 print("AI Interviewer app is starting...")
 
@@ -104,7 +122,13 @@ TECHNICAL_QUESTIONS = {
 FILLER_WORDS = ["um", "uh", "like", "actually", "basically", "you know"]
 
 @app.route("/")
+@app.route("/login")
 def home():
+    return render_template("login.html")
+
+@app.route("/interview")
+@app.route("/studio")
+def interview_page():
     return render_template("index.html")
 
 @app.route("/quiz")
@@ -263,7 +287,163 @@ def analyze_portfolio():
         "feedback": feedback
     })
 
+# ==========================================
+# VOICE-NATIVE RIME & INTERRUPTION API
+# ==========================================
+
+@app.route("/api/voice/status", methods=["GET"])
+def voice_status():
+    """Return Rime service status and telemetry health."""
+    status = rime_service.get_rime_status()
+    status["telemetry"] = {
+        "total_interruptions": TELEMETRY["total_interruptions"],
+        "total_turns": TELEMETRY["total_turns"],
+        "avg_barge_in_latency_ms": (
+            round(sum(TELEMETRY["barge_in_latencies"]) / len(TELEMETRY["barge_in_latencies"]), 1)
+            if TELEMETRY["barge_in_latencies"] else 0
+        )
+    }
+    return jsonify(status)
+
+@app.route("/api/voice/question", methods=["GET"])
+def voice_question():
+    """Fetch next interview question with simplified version and hints."""
+    topic = request.args.get("topic", "behavioral")
+    q = voice_agent.get_question(topic)
+    TELEMETRY["questions_asked"] += 1
+    return jsonify({
+        "question": q,
+        "topic": topic
+    })
+
+@app.route("/api/voice/speak", methods=["POST"])
+def voice_speak():
+    """
+    Synthesizes speech using Rime's Mist API.
+    Streams audio bytes directly back to browser with performance headers.
+    """
+    data = request.get_json() or {}
+    text = data.get("text", "").strip()
+    speaker = data.get("speaker")
+    model_id = data.get("model_id")
+    speed_alpha = float(data.get("speed_alpha", 1.0))
+
+    if not text:
+        return jsonify({"error": "No text provided"}), 400
+
+    try:
+        synth = rime_service.synthesize_speech(
+            text=text,
+            speaker=speaker,
+            model_id=model_id,
+            speed_alpha=speed_alpha
+        )
+
+        headers = {
+            "Content-Type": synth["content_type"],
+            "X-Rime-Latency-Ms": str(synth["latency_ms"]),
+            "X-Rime-Source": synth["source"],
+            "X-Rime-Cached": "true" if synth.get("cached") else "false",
+            "X-Rime-Speaker": synth.get("speaker", "astra"),
+            "X-Rime-Model": synth.get("model", "mistv2")
+        }
+        
+        # If fallback simulation, include text so browser Web Speech can optionally articulate
+        if synth["source"] == "simulation_fallback":
+            headers["X-Rime-Fallback-Text"] = urllib.parse.quote(synth.get("fallback_text", ""))
+
+        return Response(synth["audio_bytes"], mimetype=synth["content_type"], headers=headers)
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
+
+@app.route("/api/voice/turn", methods=["POST"])
+def voice_turn():
+    """
+    Core Full-Duplex Conversational Turn Handler.
+    Differentiates between:
+    1. Mid-speech Interruptions / Barge-ins ("Stop, explain that simpler")
+    2. Spoken candidate answers ("I implemented indexing using B-Trees...")
+    """
+    data = request.get_json() or {}
+    user_input = data.get("user_input", "").strip()
+    current_q = data.get("current_question", {})
+    topic = data.get("topic", "behavioral")
+    is_barge_in = data.get("is_barge_in", False)
+    barge_in_latency_ms = data.get("barge_in_latency_ms", None)
+
+    TELEMETRY["total_turns"] += 1
+
+    # Check for interruption
+    detected = voice_agent.detect_interruption(user_input)
+    is_interruption = is_barge_in or detected["is_interruption"]
+
+    if is_interruption:
+        TELEMETRY["total_interruptions"] += 1
+        int_type = detected["type"] or "stop"
+        TELEMETRY["interruption_types"][int_type] = TELEMETRY["interruption_types"].get(int_type, 0) + 1
+        
+        if barge_in_latency_ms is not None and barge_in_latency_ms > 0:
+            TELEMETRY["barge_in_latencies"].append(float(barge_in_latency_ms))
+
+        # Generate context-aware recovery response
+        recovery = voice_agent.handle_interruption_recovery(int_type, current_q)
+
+        return jsonify({
+            "mode": "interruption_recovery",
+            "interruption_type": int_type,
+            "barge_in_latency_ms": barge_in_latency_ms,
+            "recovery_title": recovery["recovery_title"],
+            "spoken_script": recovery["spoken_script"],
+            "new_question": recovery["new_question"],
+            "speed_alpha": recovery.get("speed_alpha", 1.0)
+        })
+
+    # Normal Candidate Answer Evaluation
+    eval_result = voice_agent.evaluate_spoken_answer(user_input, current_q)
+    TELEMETRY["total_filler_words"] += eval_result["total_fillers"]
+
+    return jsonify({
+        "mode": "answer_evaluation",
+        "evaluation": eval_result,
+        "spoken_script": eval_result["spoken_summary"]
+    })
+
+@app.route("/api/voice/telemetry", methods=["GET"])
+def voice_telemetry():
+    """Returns real-time engineering telemetry for hackathon judges."""
+    latencies = TELEMETRY["barge_in_latencies"]
+    avg_latency = round(sum(latencies) / len(latencies), 1) if latencies else 0
+    min_latency = round(min(latencies), 1) if latencies else 0
+    max_latency = round(max(latencies), 1) if latencies else 0
+
+    return jsonify({
+        "total_turns": TELEMETRY["total_turns"],
+        "total_interruptions": TELEMETRY["total_interruptions"],
+        "interruption_types": TELEMETRY["interruption_types"],
+        "barge_in_metrics": {
+            "avg_cutoff_ms": avg_latency,
+            "min_cutoff_ms": min_latency,
+            "max_cutoff_ms": max_latency,
+            "sample_count": len(latencies)
+        },
+        "total_filler_words": TELEMETRY["total_filler_words"],
+        "questions_asked": TELEMETRY["questions_asked"]
+    })
+
+@app.route("/api/voice/reset-metrics", methods=["POST"])
+def voice_reset_metrics():
+    """Reset telemetry metrics for a clean demo recording run."""
+    global TELEMETRY
+    TELEMETRY = {
+        "total_turns": 0,
+        "total_interruptions": 0,
+        "interruption_types": {},
+        "barge_in_latencies": [],
+        "total_filler_words": 0,
+        "questions_asked": 0
+    }
+    return jsonify({"success": True, "message": "Telemetry reset successfully"})
+
 if __name__ == "__main__":
-    import os
     port = int(os.environ.get("PORT", 8080))
-    app.run(host="0.0.0.0", port=port) 
+    app.run(host="0.0.0.0", port=port, debug=True)

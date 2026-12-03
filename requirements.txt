@@ -1,3 +1,6 @@
 flask
 textblob
 gunicorn
+requests
+python-dotenv
+edge-tts

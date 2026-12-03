@@ -1,92 +1,129 @@
-# AI Interviewer 🚀
+# AI Interviewer 🎙️ [Rime Voice Edition]
 
-AI Interviewer is a comprehensive, professional platform designed to help job seekers prepare for interviews using AI-driven feedback, technical quizzes, and portfolio analysis.
+A real-time, **voice-native AI mock interview agent** powered by **Rime TTS** (`mistv2`/`mistv3`), designed for low-latency conversational interviews with **instant audio barge-in interruption and adaptive recovery**.
 
-![Status](https://img.shields.io/badge/Status-Deployed-success)
-![Platform](https://img.shields.io/badge/Platform-Render-blue)
-![Tech](https://img.shields.io/badge/Tech-Flask%20%7C%20Python%20%7C%20Glassmorphism-brightgreen)
+![Status](https://img.shields.io/badge/Status-Voice_Native-success)
+![TTS](https://img.shields.io/badge/TTS-Rime_Mist_v2-purple)
+![Interruption](https://img.shields.io/badge/Barge--In_Cutoff-<200ms-brightgreen)
+![Tech](https://img.shields.io/badge/Tech-Flask%20%7C%20Web_Speech%20%7C%20Glassmorphism-blue)
 
-## ✨ Features
+---
 
-### 1. **Interactive AI Interview**
-- **Dynamic Chat**: Practice real-world interview questions.
-- **Sentiment Analysis**: Get feedback on your tone and confidence using `TextBlob`.
-- **Filler Word Detection**: The AI tracks filler words (um, uh, like) to help you sound more professional.
+## 🌟 The Rime Voice Innovation: "Interrupt Me"
 
-### 2. **Technical Quiz Suite**
-- **Topic-Specific MCQs**: Test your knowledge in Web Dev, Backend, API, and AI/DS/ML.
-- **Readiness Scoring**: Get an instant percentage score and level assessment (Beginner, Intermediate, Ready).
+In real interviews, candidates naturally clarify questions, ask for hints, or interrupt an overly complex prompt. Most voice bots break or talk over the user. 
 
-### 3. **Portfolio Intelligence Report**
-- **Smart Scanning**: Analyzes your projects for 20+ technical skills.
-- **Impact Analysis**: Detects professional action verbs to measure the "velocity" of your experience.
-- **Strategic Feedback**: Receive AI-generated tips on how to strengthen your profile.
+This project solves this hard voice-engineering challenge:
 
-### 4. **Modern Glassmorphic UI**
-- **Sleek Design**: High-end translucent navigation and components.
-- **Responsive**: Fully optimized for both desktop and mobile viewing.
+1. **Full-Duplex Speech & VAD**: The candidate's microphone remains actively streaming even while Rime is speaking.
+2. **Instant Barge-In Cutoff**: When speech or an interruption is detected, Rime's audio stream is halted in **$< 200\text{ ms}$**, and any in-flight synthesis request is immediately aborted via `AbortController`.
+3. **Context-Aware Intent Recovery**:
+   - *"Stop, explain that more simply"* $\rightarrow$ Translates technical questions into **ELI5 (Explain Like I'm 5)** analogies.
+   - *"Can you repeat that?"* $\rightarrow$ Smoothly replays the question without awkward restarts.
+   - *"I'm stuck, give me a hint"* $\rightarrow$ Offers scaffolded hints and clues.
+   - *"Slow down"* $\rightarrow$ Adjusts speaking rate (`speed_alpha: 0.85`).
+4. **Live Telemetry HUD (Hackathon Evidence)**:
+   - Live **Barge-In Cutoff Latency (ms)** meter.
+   - Live **Recovery TTFA (Time to First Audio)** timer.
+   - Real-time audit log tracking interruption classifications and resolution success.
+   - Spoken filler-word tracker (`um`, `uh`, `like`, `basically`).
+
+---
+
+## 🏗️ Architecture
+
+```text
+[Candidate Speaks] ──(Microphone)──> [Continuous Web Speech / VAD]
+                                                │
+                                  ┌─────────────┴─────────────┐
+                                  ▼                           ▼
+                         [Agent is Silent]           [Rime is Speaking!]
+                                  │                           │
+                                  │                 🛑 BARGE-IN DETECTED
+                                  │                 1. Abort Audio (<150ms)
+                                  │                 2. Cancel in-flight TTS
+                                  │                 3. Log Cutoff Timestamp
+                                  │                           │
+                                  ▼                           ▼
+                         [Process Response]          [Interruption Handler]
+                                  │                 ("Explain simpler", etc.)
+                                  │                           │
+                                  └─────────────┬─────────────┘
+                                                ▼
+                                   [Generate Tailored Prompt]
+                                                │
+                                                ▼
+                                     [Rime TTS API: Mistv2]
+                                  (ultra-low latency synthesis)
+                                                │
+                                                ▼
+                                       🔊 [Rime Speaks]
+                                 (Telemetry logged on HUD)
+```
 
 ---
 
 ## 🛠️ Tech Stack
 
 - **Backend**: Python (Flask)
-- **AI/NLP**: TextBlob (Sentiment & Language Analysis)
-- **Frontend**: HTML5, CSS3 (Glassmorphism), JavaScript (Vanilla)
-- **Server**: Gunicorn (Production Grade)
-- **Deployment**: Render
+- **Voice & TTS**: [Rime AI API](https://rime.ai/) (`mistv2` / `mistv3`, speaker: `astra`, `marsh`)
+- **Speech Input**: Web Speech API (Continuous Full-Duplex Speech Recognition & VAD)
+- **Interruption Engine**: Client-side instant audio cancellation + AbortController + Server-side recovery classifier
+- **Evaluation & NLP**: `TextBlob` (Sentiment/Confidence) + Custom Verbal Fluency & Filler-Word Counter
+- **UI**: Modern Glassmorphic Dashboard with Canvas Audio Orb & Telemetry HUD
 
 ---
 
 ## 🚀 Quick Start
 
-### Local Development
+### 1. Clone & Install
+```bash
+git clone https://github.com/ridaafreen-er/AI_Interviewer.git
+cd AI_Interviewer
+pip install -r requirements.txt
+```
 
-1. **Clone the repository**:
-   ```bash
-   git clone https://github.com/ridaafreen-er/AI_Interviewer.git
-   cd AI_Interviewer
-   ```
+### 2. Configure Rime API Key
+Copy `.env.example` to `.env` and add your Rime API key:
+```env
+RIME_API_KEY=your_rime_api_key_here
+RIME_SPEAKER=astra
+RIME_MODEL_ID=mistv2
+RIME_SPEED_ALPHA=1.0
+```
+*(Note: If `RIME_API_KEY` is not provided, the app automatically runs in **Simulation Mode** using local fallback chimes and client-side speech synthesis so the entire pipeline and interruption logic can be demonstrated offline!)*
 
-2. **Install dependencies**:
-   ```bash
-   pip install -r requirements.txt
-   ```
-
-3. **Run the app**:
-   ```bash
-   python app.py
-   ```
-   *The app will be available at `http://localhost:8080`*
-
-### Deployment
-
-This project is ready for deployment on **Render**, **Heroku**, or **AWS**.
-
-1. Connect your GitHub repo to your hosting provider.
-2. Set **Build Command**: `pip install -r requirements.txt`
-3. Set **Start Command**: `gunicorn app:app`
-4. The app uses the `PORT` environment variable automatically.
+### 3. Run the App
+```bash
+python app.py
+```
+Open **`http://localhost:8080`** in Google Chrome or Microsoft Edge.
 
 ---
 
 ## 📂 Project Structure
 
-- `app.py`: Main Flask backend and AI logic.
-- `templates/`: HTML5 templates (Index, Quiz, Portfolio).
-- `static/`: CSS styling and images.
-- `Procfile`: Configuration for production deployment.
-- `requirements.txt`: Python dependencies.
+```text
+AI_Interviewer/
+├── app.py                     # Main Flask server + Voice API routes
+├── rime_service.py            # Rime TTS client (Mist models, caching, fallback)
+├── voice_agent.py             # Interruption classifier & recovery prompt engine
+├── requirements.txt           # Flask, requests, python-dotenv, textblob
+├── .env.example               # Environment variables template
+├── static/
+│   ├── style.css              # Glassmorphic layout, Voice Orb, Telemetry HUD
+│   ├── voice_controller.js    # Duplex audio, VAD, Barge-In cutoff (<200ms)
+│   └── audio_visualizer.js    # Glowing canvas orb reacting to speech states
+└── templates/
+    ├── index.html             # Voice Studio with Telemetry HUD & Interruption dock
+    ├── quiz.html              # Technical quiz suite
+    └── portfolio.html         # Portfolio intelligence scanner
+```
 
 ---
 
 ## 🤝 Contributing
-
-Contributions are welcome! Feel free to open an issue or submit a pull request for any improvements.
+Contributions are welcome! Feel free to submit an issue or PR.
 
 ## 📄 License
-
-This project is open-source and available under the [MIT License](LICENSE).
-
----
-*Created by [Rida Aafreen](https://github.com/ridaafreen-er)*
+MIT License. Created by [Rida Aafreen](https://github.com/ridaafreen-er).
