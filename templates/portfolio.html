@@ -149,9 +149,9 @@
             const data = await response.json();
             if (!response.ok || data.error) throw new Error(data.error || "Could not extract this file.");
             const textarea = document.getElementById("portfolio-text");
-            const heading = "===== Resume: " + data.filename + " =====\\n";
+            const heading = "===== Resume: " + data.filename + " =====\n";
             textarea.value = textarea.value.trim()
-                ? textarea.value.trim() + "\\n\\n" + heading + data.text
+                ? textarea.value.trim() + "\n\n" + heading + data.text
                 : heading + data.text;
             status.textContent = "Text extracted from " + data.filename + ". Review it before generating your report.";
         } catch (error) {
