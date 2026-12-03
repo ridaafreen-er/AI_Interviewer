@@ -29,11 +29,12 @@
     <div id="portfolio-content">
         <div class="portfolio-editor">
             <label class="portfolio-label" for="portfolio-text">Portfolio Content</label>
-            <textarea 
-                id="portfolio-text" 
-                placeholder="Describe your role, key projects, and the technical impact you made..."
-                class="portfolio-textarea"
-            ></textarea>
+            <div class="portfolio-import-row">
+                <input id="portfolio-folder" class="portfolio-folder-input" type="file" webkitdirectory directory multiple accept=".txt,.md,.py,.js,.jsx,.ts,.tsx,.html,.css,.json,.yml,.yaml,.java,.c,.h,.cpp,.go,.rs,.php,.rb,.sql" aria-label="Choose a project folder">
+                <button type="button" class="portfolio-import-button" onclick="document.getElementById('portfolio-folder').click()">＋ Import project folder</button>
+                <span id="folder-status" class="portfolio-folder-status">Text and code files stay in your browser.</span>
+            </div>
+            <textarea id="portfolio-text" placeholder="Describe your role and project impact, or import a project folder above..." class="portfolio-textarea"></textarea>
             
             <div class="portfolio-submit-row">
                 <button id="portfolio-generate" class="nextModule portfolio-generate" onclick="analyzePortfolio()">Generate Report ➜</button>
