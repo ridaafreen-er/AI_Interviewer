@@ -25,7 +25,7 @@
             <a href="/interview" class="nav-link" style="opacity: 1; color: #82aaff; font-weight: bold;">🎙️ Voice Studio</a>
             <a href="/quiz" class="nav-link">Technical Quiz</a>
             <a href="/portfolio_page" class="nav-link">Portfolio Analysis</a>
-            <a href="/login" class="nav-link" id="nav-user-btn" style="color: #cbd5e1; border: 1px solid rgba(105, 151, 255, 0.36); padding: 4px 12px; border-radius: 20px; font-size: 12px;">Sign Out</a>
+            <a href="/logout" class="nav-link" id="nav-user-btn" style="color: #cbd5e1; border: 1px solid rgba(105, 151, 255, 0.36); padding: 4px 12px; border-radius: 20px; font-size: 12px;">Sign Out</a>
         </div>
     </div>
 
@@ -171,20 +171,6 @@
                         if (log) log.innerHTML = '<li><span class="time">Reset</span> <span class="tag hint">CLEAR</span> Telemetry reset for demo</li>';
                     }
                 });
-        // Display candidate profile if signed in
-        try {
-            const userData = JSON.parse(localStorage.getItem('minterviewer_user') || '{}');
-            if (userData && (userData.name || userData.email)) {
-                const userBtn = document.getElementById('nav-user-btn');
-                if (userBtn) {
-                    const disp = (userData.name || userData.email.split('@')[0]);
-                    userBtn.innerHTML = `👤 ${disp} · Sign out`;
-                    userBtn.onclick = function() {
-                        localStorage.removeItem('minterviewer_user');
-                    };
-                }
-            }
-        } catch(e) {}
     </script>
 </body>
 </html>
