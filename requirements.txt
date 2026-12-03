@@ -6,3 +6,4 @@ python-dotenv
 edge-tts
 pypdf
 python-docx
+psycopg[binary]
