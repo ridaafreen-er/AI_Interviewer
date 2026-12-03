@@ -288,7 +288,7 @@ def extract_resume():
             if pdf.is_encrypted:
                 return jsonify({"error": "This PDF is password-protected. Please upload an unlocked copy."}), 400
             pages = pdf.pages[:100]
-            extracted_text = "\\n".join(page.extract_text() or "" for page in pages)
+            extracted_text = "\n".join(page.extract_text() or "" for page in pages)
         else:
             document = Document(io.BytesIO(raw_file))
             parts = [paragraph.text for paragraph in document.paragraphs if paragraph.text.strip()]
@@ -297,7 +297,7 @@ def extract_resume():
                     row_text = " | ".join(cell.text.strip() for cell in row.cells if cell.text.strip())
                     if row_text:
                         parts.append(row_text)
-            extracted_text = "\\n".join(parts)
+            extracted_text = "\n".join(parts)
     except Exception:
         return jsonify({"error": "This file could not be read. Please check that it is a valid PDF or DOCX document."}), 400
 
