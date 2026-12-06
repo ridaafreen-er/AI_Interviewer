@@ -7,11 +7,11 @@
   <section class="auth-panel">
     <a class="brand" href="/">
       <img src="{{ url_for('static', filename='img/logo-light.svg') }}" alt="">
-      Minterviewer
+      <span class="brand-name"><b>lock</b>interview</span>
     </a>
     <div class="auth-panel-body">
-      <h1>Practice the interview before the interview.</h1>
-      <p>A voice interviewer that asks real questions, listens to your answers, and tells you exactly what to improve.</p>
+      <h1>Lock in before the real one.</h1>
+      <p>A voice interviewer that asks real questions, listens to your answers, and tells you exactly what to fix. No cap.</p>
       <ul class="auth-points">
         <li><svg class="i"><use href="#i-mic"/></svg>Spoken mock interviews across six tracks, from behavioral to system design</li>
         <li><svg class="i"><use href="#i-code"/></svg>Coding problems with test cases that run in your browser, plus LeetCode's daily problem</li>
@@ -24,7 +24,7 @@
   <section class="auth-form-wrap">
     <div class="auth-form">
       <h2 class="display" id="auth-title">Welcome back</h2>
-      <p class="muted" id="auth-subtitle">Sign in to continue practising.</p>
+      <p class="muted" id="auth-subtitle">Sign in and lock back in.</p>
 
       <form id="auth-form" novalidate>
         <div class="field" id="name-field" hidden>
@@ -53,7 +53,7 @@
 <script>
   let signUp = false;
   const copy = {
-    in:  { title: "Welcome back", sub: "Sign in to continue practising.", btn: "Sign in", prompt: "New here?", link: "Create an account" },
+    in:  { title: "Welcome back", sub: "Sign in and lock back in.", btn: "Sign in", prompt: "New here?", link: "Create an account" },
     up:  { title: "Create your account", sub: "Free, and takes ten seconds.", btn: "Create account", prompt: "Already have an account?", link: "Sign in" },
   };
 

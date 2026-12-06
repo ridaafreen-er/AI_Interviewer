@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Minterviewer{% endblock %} · Minterviewer</title>
+  <title>{% block title %}lockinterview{% endblock %} · lockinterview</title>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +19,7 @@
     <div class="topbar-inner">
       <a class="brand" href="{{ url_for('interview_page') }}">
         <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
-        <span class="brand-name">Minterviewer</span>
+        <span class="brand-name"><b>lock</b>interview</span>
       </a>
       <nav class="nav" aria-label="Main">
         <a href="{{ url_for('interview_page') }}" class="{{ 'active' if active == 'interview' }}">Interview</a>

@@ -113,7 +113,7 @@ def evaluate_answer(question, answer_text, duration_s=None, track=None):
         strengths.append("Concrete numbers made the answer more believable.")
 
     if misses:
-        improvements.append("Add: " + misses[0].lower() + (". Also consider " + misses[1].lower() if len(misses) > 1 else "") + ".")
+        improvements.append("Missing: " + ", ".join(m.lower() for m in misses[:2]) + ".")
     if is_story and not present.get("result"):
         improvements.append("End with the result. What changed, ideally with a number?")
     if is_story and not present.get("action"):
@@ -131,17 +131,17 @@ def evaluate_answer(question, answer_text, duration_s=None, track=None):
         improvements.append("Fewer hedges like \"I think\" or \"maybe\". State your view, then qualify it once.")
 
     if score >= 80:
-        verdict = "Strong answer"
+        verdict = "That answer slapped"
     elif score >= 60:
-        verdict = "Solid, with gaps"
+        verdict = "Solid, almost there"
     elif score >= 40:
-        verdict = "Partial answer"
+        verdict = "Mid, but fixable"
     else:
-        verdict = "Needs more work"
+        verdict = "Not it yet"
 
     spoken = f"{verdict}. You covered {covered} of {len(rubric)} key points."
     if misses:
-        spoken += f" To make it stronger, talk about {misses[0].lower()}."
+        spoken += f" The biggest gap: {misses[0].lower()}."
 
     result = {
         "score": score,
