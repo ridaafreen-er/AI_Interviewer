@@ -1,176 +1,181 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minterviewer · AI Voice Interview Studio</title>
-    <link rel="stylesheet" href="/static/style.css">
-    <link rel="icon" type="image/svg+xml" href="/static/minterviewer_logo.svg">
-</head>
-<body class="interview-page">
+{% extends "base.html" %}
+{% block title %}Mock interview{% endblock %}
 
-    <!-- TOP GLASSMORPHIC NAVIGATION BAR -->
-    <div class="top-bar">
-        <div class="nav-content" onclick="window.location.href='/interview';" style="cursor: pointer;">
-            <img src="/static/minterviewer_logo.svg" class="nav-logo" alt="Minterviewer Logo" style="width: 34px; height: 34px; border-radius: 8px;">
-            <span class="brand-name">Minterviewer <span style="font-size: 12px; color: #82aaff; font-weight: 500;">[Voice Studio]</span></span>
-        </div>
-        
-        <!-- Live TTS Connection Status Pill -->
-        <div id="rime-status-pill" class="status-pill fallback">
-            Checking TTS Voice Engine...
-        </div>
+{% block content %}
+<main class="page">
 
-        <div class="nav-links">
-            <a href="/interview" class="nav-link" style="opacity: 1; color: #82aaff; font-weight: bold;">🎙️ Voice Studio</a>
-            <a href="/quiz" class="nav-link">Technical Quiz</a>
-            <a href="/portfolio_page" class="nav-link">Portfolio Analysis</a>
-            <a href="/logout" class="nav-link" id="nav-user-btn" style="color: #cbd5e1; border: 1px solid rgba(105, 151, 255, 0.36); padding: 4px 12px; border-radius: 20px; font-size: 12px;">Sign Out</a>
-        </div>
+  <!-- ============================== 1. SETUP ============================== -->
+  <section id="view-setup" class="fade-in">
+    <div class="page-head">
+      <div class="eyebrow">Mock interview</div>
+      <h1 class="display">What are we practising today?</h1>
+      <p class="lede">Pick a track and the interviewer asks questions out loud. Answer by speaking (or typing) and get scored feedback after each one.</p>
     </div>
 
-    <!-- VOICE-NATIVE INTERVIEW WORKSPACE -->
-    <div class="voice-hero-container">
-
-        <!-- MAIN INTERVIEW STAGE -->
-        <div class="voice-main-stage">
-
-            <!-- PULSING 3D / CANVAS VOICE ORB -->
-            <div class="orb-section">
-                <canvas id="orb-canvas" width="240" height="240" onclick="window.voiceApp && window.voiceApp.toggleMicrophone()"></canvas>
-                <div id="voice-status-badge" class="status-badge idle">⚪ Idle (Click Start Voice)</div>
-            </div>
-
-            <!-- QUESTION CARD -->
-            <div id="question-display" class="question-card">
-                <div class="q-badge">BEHAVIORAL INTERVIEW</div>
-                <h3 class="q-title">Ready for your real-time voice interview? Click "Start Voice" below to begin.</h3>
-                <div class="q-meta">
-                    <span>💡 Say "Give me a hint" if you get stuck</span>
-                    <span>⚡ Say "Explain simpler" or "Stop" while Rime speaks to interrupt</span>
-                </div>
-            </div>
-
-            <!-- ADAPTIVE RECOVERY & FEEDBACK CARD -->
-            <div id="feedback-display">
-                <!-- Recovery cards or answer evaluation scores appear dynamically here -->
-            </div>
-
-            <!-- LIVE TRANSCRIPT STREAM -->
-            <div class="transcript-box" id="live-transcript">
-                <div class="transcript-bubble system">
-                    💡 Voice Agent initialized. Full-duplex listening active: you can interrupt the interviewer mid-sentence!
-                </div>
-            </div>
-
-            <!-- PRIMARY CONTROLS DOCK -->
-            <div class="voice-control-dock">
-                <button id="mic-toggle-btn" class="btn-primary-voice" onclick="window.voiceApp.toggleMicrophone()">
-                    🎤 Start Voice
-                </button>
-
-                <select id="interview-topic-select" class="topic-selector-select" onchange="handleTopicChange(this.value)">
-                    <option value="behavioral">Topic: Behavioral & Culture</option>
-                    <option value="backend">Topic: Backend Architecture & Databases</option>
-                    <option value="web">Topic: Web & Core Performance</option>
-                    <option value="ai_ds_ml">Topic: AI / ML & Deep Learning</option>
-                </select>
-
-                <button class="btn-secondary" onclick="window.voiceApp.loadNextQuestion()">
-                    Next Question ➡
-                </button>
-            </div>
-
-            <!-- 🛑 QUICK-INTERRUPT TEST DOCK (FOR INSTANT JUDGE DEMOS) -->
-            <div class="quick-interrupt-dock">
-                <span class="dock-label">🛑 Test Real-Time Interruption ("Barge-In")</span>
-                <div class="interrupt-buttons-row">
-                    <button class="btn-interrupt" onclick="window.voiceApp.triggerManualInterruption('simplify')">
-                        "Explain Simpler"
-                    </button>
-                    <button class="btn-interrupt" onclick="window.voiceApp.triggerManualInterruption('repeat')">
-                        "Repeat Question"
-                    </button>
-                    <button class="btn-interrupt" onclick="window.voiceApp.triggerManualInterruption('hint')">
-                        "Give Me Hint"
-                    </button>
-                    <button class="btn-interrupt" onclick="window.voiceApp.triggerManualInterruption('stop')">
-                        "Stop Audio"
-                    </button>
-                    <button class="btn-interrupt" onclick="window.voiceApp.triggerManualInterruption('skip')">
-                         "Skip Question"
-                    </button>
-                </div>
-            </div>
-
+    <div class="setup-grid">
+      <div class="card card-pad">
+        <div class="setup-section">
+          <span class="label">Track</span>
+          <div class="choice-grid" id="track-grid">
+            {% for key, t in tracks.items() %}
+            <button type="button" class="choice" data-track="{{ key }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">
+              <span class="choice-title">{{ t.name }}<span class="choice-check"></span></span>
+              <span class="choice-desc">{{ t.description }}</span>
+            </button>
+            {% endfor %}
+          </div>
         </div>
 
-        <!-- TELEMETRY HUD SIDEBAR (ENGINEERING EVIDENCE FOR JUDGES) -->
-        <div class="telemetry-sidebar">
-            <h3 class="telemetry-title">
-                <span>⚡ Voice Telemetry HUD</span>
-                <button class="btn-reset-telemetry" onclick="resetTelemetryData()" title="Reset session benchmark metrics">Reset</button>
-            </h3>
-
-            <div class="metrics-grid-card">
-                <div class="metric-box">
-                    <div class="metric-label">Barge-in Cutoff</div>
-                    <div id="telem-cutoff-latency" class="metric-val good">-- <small>ms</small></div>
-                    <div class="metric-sub">&lt; 250ms target</div>
-                </div>
-
-                <div class="metric-box">
-                    <div class="metric-label">Recovery TTFA</div>
-                    <div id="telem-ttfa" class="metric-val">-- <small>ms</small></div>
-                    <div class="metric-sub">Time to first audio</div>
-                </div>
-
-                <div class="metric-box">
-                    <div class="metric-label">Interruptions</div>
-                    <div id="telem-interrupt-count" class="metric-val">0</div>
-                    <div class="metric-sub">Barge-ins handled</div>
-                </div>
-
-                <div class="metric-box">
-                    <div class="metric-label">Filler Words</div>
-                    <div id="telem-fillers" class="metric-val warning">0</div>
-                    <div class="metric-sub">Spoken fillers detected</div>
-                </div>
+        <div class="setup-section setup-options">
+          <div class="row-between">
+            <span class="label">Difficulty</span>
+            <div class="seg" id="seg-difficulty">
+              <button type="button" data-value="mixed" aria-pressed="true">Mixed</button>
+              <button type="button" data-value="easy" aria-pressed="false">Easy</button>
+              <button type="button" data-value="medium" aria-pressed="false">Medium</button>
+              <button type="button" data-value="hard" aria-pressed="false">Hard</button>
             </div>
-
-            <!-- REAL-TIME EVENT AUDIT LOG -->
-            <div class="event-log-container">
-                <div class="log-header">Interruption Recovery Log</div>
-                <ul id="telem-event-log">
-                    <li><span class="time">Ready</span> <span class="tag hint">INIT</span> Audio pipeline standing by</li>
-                </ul>
+          </div>
+          <div class="row-between">
+            <span class="label">Questions</span>
+            <div class="seg" id="seg-count">
+              <button type="button" data-value="3" aria-pressed="false">3</button>
+              <button type="button" data-value="5" aria-pressed="true">5</button>
+              <button type="button" data-value="8" aria-pressed="false">8</button>
             </div>
+          </div>
+          <div class="row-between">
+            <span class="label">Interviewer voice</span>
+            <div class="seg" id="seg-voice">
+              <button type="button" data-value="natural" aria-pressed="true" title="Neural voice from the server, prefetched so it starts instantly">Natural</button>
+              <button type="button" data-value="browser" aria-pressed="false" title="Your browser's built-in voice: zero latency, more robotic">Browser</button>
+              <button type="button" data-value="off" aria-pressed="false" title="Read questions on screen only">Off</button>
+            </div>
+          </div>
+          <div class="row-between">
+            <span class="label">Submit when I pause</span>
+            <label class="switch"><input type="checkbox" id="opt-autosubmit" checked><span class="subtle">after about 4 seconds of silence</span></label>
+          </div>
         </div>
 
+        <hr class="divider">
+        <div class="row-between">
+          <span class="subtle" id="setup-note">Works best in Chrome or Edge. Headphones stop the interviewer hearing itself.</span>
+          <button class="btn btn-primary btn-lg" id="start-btn">Start interview <svg class="i"><use href="#i-arrow-right"/></svg></button>
+        </div>
+      </div>
+
+      <aside class="setup-aside stack">
+        <div class="card">
+          <div class="card-head"><h3>Voice commands</h3></div>
+          <div class="card-body">
+            <ul class="commands">
+              <li><span>"Repeat that"</span><span class="subtle">hear it again</span></li>
+              <li><span>"Explain it simply"</span><span class="subtle">plainer wording</span></li>
+              <li><span>"Give me a hint"</span><span class="subtle">a nudge</span></li>
+              <li><span>"Skip"</span><span class="subtle">next question</span></li>
+              <li><span>"I'm done"</span><span class="subtle">submit answer</span></li>
+              <li><span>"Next"</span><span class="subtle">after feedback</span></li>
+            </ul>
+            <p class="subtle">You can talk over the interviewer at any time. It stops and listens.</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Recent sessions</h3></div>
+          <div class="card-body" id="history"><p class="subtle">Your completed interviews will show up here.</p></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================= 2. SESSION ============================= -->
+  <section id="view-session" hidden>
+    <div class="session-top">
+      <span class="pill pill-accent" id="s-track">Behavioral</span>
+      <span class="subtle" id="s-count">Question 1 of 5</span>
+      <div class="progress"><span id="s-progress" style="width: 0%"></span></div>
+      <button class="btn btn-ghost btn-sm" id="end-btn"><svg class="i i-sm"><use href="#i-flag"/></svg>End interview</button>
     </div>
 
-    <!-- SCRIPTS -->
-    <script src="/static/audio_visualizer.js"></script>
-    <script src="/static/voice_controller.js"></script>
-    <script>
-        function handleTopicChange(newTopic) {
-            if (window.voiceApp) {
-                window.voiceApp.currentTopic = newTopic;
-                window.voiceApp.loadNextQuestion(newTopic);
-            }
-        }
+    <div class="session">
+      <div>
+        <article class="card q-card" id="q-card">
+          <div class="q-meta" id="q-meta"></div>
+          <h2 class="q-text" id="q-text"></h2>
+          <div class="q-aside" id="q-aside"></div>
+          <div class="q-actions">
+            <button class="btn btn-ghost btn-sm" data-cmd="repeat"><svg class="i i-sm"><use href="#i-repeat"/></svg>Repeat</button>
+            <button class="btn btn-ghost btn-sm" data-cmd="simpler"><svg class="i i-sm"><use href="#i-simplify"/></svg>Explain simpler</button>
+            <button class="btn btn-ghost btn-sm" data-cmd="hint"><svg class="i i-sm"><use href="#i-bulb"/></svg>Hint</button>
+            <button class="btn btn-ghost btn-sm" data-cmd="skip" style="margin-left:auto"><svg class="i i-sm"><use href="#i-skip"/></svg>Skip</button>
+          </div>
+        </article>
 
-        function resetTelemetryData() {
-            fetch('/api/voice/reset-metrics', { method: 'POST' })
-                .then(res => res.json())
-                .then(() => {
-                    if (window.voiceApp) {
-                        window.voiceApp.sessionTelemetry = { interruptions: 0, turns: 0, fillers: 0, avgCutoffMs: 0 };
-                        window.voiceApp.updateTelemetryHUD(null, null);
-                        const log = document.getElementById('telem-event-log');
-                        if (log) log.innerHTML = '<li><span class="time">Reset</span> <span class="tag hint">CLEAR</span> Telemetry reset for demo</li>';
-                    }
-                });
-    </script>
-</body>
-</html>
+        <section class="card answer" id="answer-card">
+          <div class="answer-head">
+            <div class="voice-state" id="voice-state" data-state="idle">
+              <div class="bars"><span></span><span></span><span></span><span></span><span></span></div>
+              <span id="voice-label">Ready</span>
+            </div>
+            <div class="answer-stats">
+              <span id="a-words">0 words</span>
+              <span id="a-time">0:00</span>
+            </div>
+          </div>
+          <div class="transcript" id="transcript" aria-live="polite"><span class="placeholder">Your answer will appear here as you speak.</span></div>
+          <textarea class="textarea answer-input" id="answer-input" placeholder="Type your answer here..." hidden></textarea>
+          <div class="autosubmit"><span id="autosubmit-bar"></span></div>
+          <div class="answer-foot">
+            <button class="mic-btn" id="mic-btn" aria-pressed="false" title="Microphone (M)"><svg class="i"><use href="#i-mic"/></svg></button>
+            <button class="btn btn-ghost btn-sm" id="mode-btn"><svg class="i i-sm"><use href="#i-keyboard"/></svg><span>Type instead</span></button>
+            <span class="hint-text grow" id="answer-hint"></span>
+            <button class="btn btn-secondary btn-sm" id="clear-btn" title="Clear answer"><svg class="i i-sm"><use href="#i-reset"/></svg>Clear</button>
+            <button class="btn btn-primary" id="submit-btn" disabled>Submit answer <span class="kbd" style="background:transparent;color:inherit;border-color:rgba(255,255,255,.35)">Ctrl ↵</span></button>
+          </div>
+        </section>
+
+        <section id="feedback"></section>
+      </div>
+
+      <aside class="stack">
+        <div class="card">
+          <div class="card-head"><h3>This session</h3><span class="subtle" id="s-avg"></span></div>
+          <ol class="outline" id="outline"></ol>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Say or press</h3></div>
+          <div class="card-body">
+            <ul class="commands">
+              <li><span>"Repeat" · "Hint"</span><span class="subtle">help</span></li>
+              <li><span>"Explain it simply"</span><span class="subtle">rephrase</span></li>
+              <li><span>"I'm done"</span><span class="kbd">Ctrl ↵</span></li>
+              <li><span>Mic on / off</span><span class="kbd">M</span></li>
+              <li><span>Stop voice</span><span class="kbd">Esc</span></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ============================= 3. SUMMARY ============================= -->
+  <section id="view-summary" hidden>
+    <div class="summary-head">
+      <div>
+        <div class="eyebrow" id="sum-eyebrow">Interview complete</div>
+        <h1 class="display" id="sum-title">Here's how it went</h1>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" id="change-btn">Change track</button>
+        <button class="btn btn-primary" id="again-btn"><svg class="i"><use href="#i-refresh"/></svg>Practise again</button>
+      </div>
+    </div>
+    <div class="summary-stats" id="sum-stats"></div>
+    <div class="card" id="sum-list"></div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/interview.js') }}"></script>
+{% endblock %}

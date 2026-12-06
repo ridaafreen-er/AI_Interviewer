@@ -1,23 +1,26 @@
-import os
-import time
-import random
-import urllib.parse
 import io
-import sqlite3
+import os
+import re
 import secrets
-from functools import wraps
+import sqlite3
+
 from flask import Flask, render_template, request, jsonify, Response, session, redirect, url_for
 from werkzeug.security import generate_password_hash, check_password_hash
 import psycopg
 from psycopg.rows import dict_row
 from docx import Document
 from pypdf import PdfReader
-from textblob import TextBlob
 from dotenv import load_dotenv
-import rime_service
-import voice_agent
 
-load_dotenv()
+load_dotenv()  # must run before the modules below read their settings
+
+import coding_bank
+import interview_engine
+import leetcode_client
+import llm
+import question_bank
+import quiz_bank
+import tts_service
 
 app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024
@@ -82,136 +85,6 @@ def enforce_account_login():
         return jsonify({"error": "Please sign in to use this feature."}), 401
     return redirect(url_for("home"))
 
-
-
-# Telemetry session state for Hackathon Voice & Interruption Benchmarking
-TELEMETRY = {
-    "total_turns": 0,
-    "total_interruptions": 0,
-    "interruption_types": {},
-    "barge_in_latencies": [],
-    "total_filler_words": 0,
-    "questions_asked": 0
-}
-
-print("AI Interviewer app is starting...")
-
-# Interview Question Bank
-QUESTIONS = ["Why do you want to work for our company?",
-	"Where do you see yourself in 5 years?",
-	"How do you handle stress or pressure?",
-	"What motivates you?",
-	"Are you a team player or do you prefer working alone?",
-	"Do you have any questions for us?",
-    "Tell me about yourself.",
-    "What are your strengths?",
-    "What is your biggest weakness?",
-    "Why should we hire you?",
-    "Describe a challenging situation you handled."
-]
-
-QUIZ_QUESTIONS = [
-    {
-        "id": 1,
-        "question": "How many technical projects do you have in your portfolio?",
-        "options": [
-            {"text": "0", "score": 0},
-            {"text": "1-2", "score": 10},
-            {"text": "3-5", "score": 20},
-            {"text": "5+", "score": 25}
-        ]
-    },
-    {
-        "id": 2,
-        "question": "What is the status of your resume?",
-        "options": [
-            {"text": "Not started", "score": 0},
-            {"text": "In progress", "score": 10},
-            {"text": "Completed & reviewed", "score": 25}
-        ]
-    },
-    {
-        "id": 3,
-        "question": "How confident are you with technical coding questions?",
-        "options": [
-            {"text": "Not confident", "score": 5},
-            {"text": "Somewhat confident", "score": 15},
-            {"text": "Very confident", "score": 25}
-        ]
-    },
-    {
-        "id": 4,
-        "question": "How would you rate your communication skills?",
-        "options": [
-            {"text": "Need improvement", "score": 5},
-            {"text": "Good", "score": 15},
-            {"text": "Excellent", "score": 25}
-        ]
-    },
-    {
-        "id": 5,
-        "question": "How many mock interviews have you practiced?",
-        "options": [
-            {"text": "None", "score": 0},
-            {"text": "1-2", "score": 15},
-            {"text": "5+", "score": 25}
-        ]
-    },
-    {
-        "id": 6,
-        "question": "Do you have a live portfolio or GitHub link ready?",
-        "options": [
-            {"text": "No", "score": 0},
-            {"text": "Yes, but needs work", "score": 10},
-            {"text": "Yes, it's polished", "score": 25}
-        ]
-    }
-]
-
-TECHNICAL_QUESTIONS = {
-    "web": [
-        {"question": "What does HTML stand for?", "options": ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink and Text Markup Language"], "answer": 0},
-        {"question": "Which CSS property changes an element's background color?", "options": ["color", "background-color", "bgcolor"], "answer": 1},
-        {"question": "What does JavaScript's map() method return?", "options": ["A new array with transformed items", "The first matching item", "A sorted version of the original array"], "answer": 0},
-        {"question": "Which HTML element is intended for a page's main content?", "options": ["<main>", "<section>", "<content>", "<body-main>"], "answer": 0},
-        {"question": "What does CSS Grid primarily help create?", "options": ["Two-dimensional layouts", "Database tables", "Animations only", "Server routes"], "answer": 0},
-        {"question": "What does event.preventDefault() do?", "options": ["Stops the browser's default action", "Removes an event listener", "Stops all JavaScript", "Reloads the page"], "answer": 0},
-        {"question": "Which attribute provides alternative text for an image?", "options": ["title", "alt", "caption", "label"], "answer": 1},
-        {"question": "What does a semantic HTML element provide?", "options": ["Meaning about the content's role", "Automatic database access", "A CSS animation", "Encrypted page content"], "answer": 0}
-    ],
-    "backend": [
-        {"question": "What is the primary purpose of a database index?", "options": ["To encrypt data", "To speed up data retrieval", "To reduce storage space"], "answer": 1},
-        {"question": "Which HTTP method is most appropriate for creating a resource?", "options": ["GET", "PUT", "POST"], "answer": 2},
-        {"question": "What does ACID stand for in database transactions?", "options": ["Atomicity, Consistency, Isolation, Durability", "Accuracy, Complexity, Integrity, Design", "Access, Control, Identification, Distribution"], "answer": 0},
-        {"question": "What does a database transaction help ensure?", "options": ["A group of operations succeeds or fails as a unit", "Every query is cached", "Tables have no indexes", "Data is always public"], "answer": 0},
-        {"question": "Which HTTP status code usually means a resource was not found?", "options": ["201", "301", "404", "503"], "answer": 2},
-        {"question": "What is the purpose of a database migration?", "options": ["Version and apply schema changes", "Compress database backups", "Encrypt every query", "Create UI components"], "answer": 0},
-        {"question": "What is a common benefit of a connection pool?", "options": ["Reuses database connections", "Stores passwords in source code", "Replaces SQL", "Prevents all network failures"], "answer": 0},
-        {"question": "Which practice helps prevent SQL injection?", "options": ["Build SQL with string concatenation", "Use parameterized queries", "Disable database indexes", "Trust all user input"], "answer": 1}
-    ],
-    "api": [
-        {"question": "What does REST stand for?", "options": ["Representational State Transfer", "Remote Extension Service Tool", "Resource Exchange Standard Template"], "answer": 0},
-        {"question": "Which HTTP status code represents successful resource creation?", "options": ["200 OK", "201 Created", "204 No Content"], "answer": 1},
-        {"question": "What is the main format used in modern Web APIs?", "options": ["XML", "CSV", "JSON"], "answer": 2},
-        {"question": "What does an HTTP 401 response generally indicate?", "options": ["Authentication is required or invalid", "The server moved permanently", "The request succeeded", "The resource was created"], "answer": 0},
-        {"question": "Which HTTP method is generally safe and intended to retrieve data?", "options": ["POST", "PATCH", "GET", "DELETE"], "answer": 2},
-        {"question": "What is pagination used for in an API?", "options": ["Splitting large result sets into smaller pages", "Encrypting response bodies", "Validating passwords", "Changing HTTP methods"], "answer": 0},
-        {"question": "What does an idempotent operation mean?", "options": ["Repeating it has the same intended effect as doing it once", "It always returns an empty response", "It can only be called once", "It never changes server state"], "answer": 0},
-        {"question": "Which header commonly tells a server the request body is JSON?", "options": ["Accept-Language", "Content-Type", "Cache-Control", "Location"], "answer": 1}
-    ],
-    "ai_ds_ml": [
-        {"question": "What is supervised learning?", "options": ["Learning without labeled data", "Learning with labeled data", "Learning through trial and error"], "answer": 1},
-        {"question": "Which Python library is commonly used for DataFrames?", "options": ["NumPy", "Pandas", "Scikit-Learn"], "answer": 1},
-        {"question": "What is the purpose of an activation function in a neural network?", "options": ["To initialize weights", "To introduce non-linearity", "To normalize every input"], "answer": 1},
-        {"question": "What is a validation set mainly used for?", "options": ["Tuning model choices during development", "Replacing all training data", "Encrypting model weights", "Measuring network latency"], "answer": 0},
-        {"question": "What does a classification model predict?", "options": ["A category or class", "Only a continuous number", "A database schema", "A source-code patch"], "answer": 0},
-        {"question": "Why are features often scaled before training?", "options": ["To put numeric inputs on comparable ranges", "To remove all labels", "To increase the number of classes", "To guarantee perfect accuracy"], "answer": 0},
-        {"question": "What does precision measure?", "options": ["The share of predicted positives that are truly positive", "The share of negatives correctly rejected", "Average training time", "Number of model parameters"], "answer": 0},
-        {"question": "What is data leakage in machine learning?", "options": ["Unavailable future information influences training or evaluation", "A model uses too few layers", "A dataset is stored as CSV", "Training runs on a GPU"], "answer": 0}
-    ]
-}
-
-FILLER_WORDS = ["um", "uh", "like", "actually", "basically", "you know"]
 
 @app.route("/")
 def home():
@@ -292,123 +165,136 @@ def logout():
     return redirect(url_for("home"))
 
 
+@app.context_processor
+def inject_user():
+    name = session.get("user_name") or ""
+    return {"user_name": name, "user_initial": (name[:1] or "?").upper()}
+
+
+# ---------------------------------------------------------------- pages
+
 @app.route("/interview")
 @app.route("/studio")
 def interview_page():
-    return render_template("index.html")
+    return render_template("index.html", active="interview", tracks=question_bank.TRACKS)
+
+
+@app.route("/coding")
+def coding_page():
+    return render_template("coding.html", active="coding")
+
 
 @app.route("/quiz")
 def quiz_page():
-    return render_template("quiz.html")
+    return render_template("quiz.html", active="quiz", topics=quiz_bank.TOPICS)
+
+
+@app.route("/resume")
+def resume_page():
+    return render_template("portfolio.html", active="resume")
+
 
 @app.route("/portfolio_page")
-def portfolio_page():
-    return render_template("portfolio.html")
+def portfolio_page_legacy():
+    return redirect(url_for("resume_page"))
 
-@app.route("/technical-questions/<topic>")
-def get_technical_questions(topic):
-    questions = TECHNICAL_QUESTIONS.get(topic, [])
-    return jsonify(questions)
 
-@app.route("/submit-technical-quiz", methods=["POST"])
-def submit_technical_quiz():
-    data = request.get_json()
-    user_answers = data.get("answers", [])
-    topic = data.get("topic")
-    
-    questions = TECHNICAL_QUESTIONS.get(topic, [])
-    correct_count = 0
-    
-    for i, ans in enumerate(user_answers):
-        if i < len(questions) and ans == questions[i]["answer"]:
-            correct_count += 1
-            
-    score = int((correct_count / len(questions)) * 100) if questions else 0
-    
-    level = "Beginner"
-    if score >= 80: level = "Advanced"
-    elif score >= 50: level = "Intermediate"
-    
+# ------------------------------------------------------- interview API
+
+@app.route("/api/interview/session", methods=["POST"])
+def interview_session():
+    data = request.get_json(silent=True) or {}
+    track = data.get("track") if data.get("track") in question_bank.TRACKS else "behavioral"
+    difficulty = str(data.get("difficulty", "mixed")).lower()
+    try:
+        count = min(8, max(1, int(data.get("count", 5))))
+    except (TypeError, ValueError):
+        count = 5
+    questions = question_bank.build_session(track, difficulty, count)
     return jsonify({
-        "score": score,
-        "level": level,
-        "correct": correct_count,
-        "total": len(questions)
+        "track": track,
+        "track_name": question_bank.TRACKS[track]["name"],
+        "questions": [{k: q[k] for k in ("id", "difficulty", "question", "simplified", "hint")} for q in questions],
+        "ai_feedback": llm.is_configured(),
     })
 
-@app.route("/quiz-questions")
-def get_quiz_questions():
-    return jsonify(QUIZ_QUESTIONS)
 
-@app.route("/submit-quiz", methods=["POST"])
-def submit_quiz():
-    data = request.get_json()
-    answers = data.get("answers", [])
-    
-    total_score = sum(answers)
-    max_possible = len(QUIZ_QUESTIONS) * 25 
-    percentage = (total_score / max_possible) * 100
-    
-    level = "Beginner"
-    if percentage >= 80:
-        level = "Ready"
-    elif percentage >= 50:
-        level = "Intermediate"
-        
-    tips = []
-    if percentage < 80:
-        tips.append("Consider building more projects for your portfolio.")
-    if percentage < 60:
-        tips.append("Focus on improving your technical fundamentals.")
-    if percentage < 40:
-        tips.append("Refine your resume and practice basic communication.")
-        
-    return jsonify({
-        "score": int(percentage),
-        "level": level,
-        "tips": tips
+@app.route("/api/interview/evaluate", methods=["POST"])
+def interview_evaluate():
+    data = request.get_json(silent=True) or {}
+    question = question_bank.get_question_by_id(str(data.get("question_id", "")))
+    if not question:
+        return jsonify({"error": "Unknown question."}), 404
+    answer = str(data.get("answer", ""))[:8000]
+    if not answer.strip():
+        return jsonify({"error": "There is no answer to evaluate yet."}), 400
+    duration = data.get("duration_s")
+    duration = float(duration) if isinstance(duration, (int, float)) else None
+    return jsonify(interview_engine.evaluate_answer(question, answer, duration, data.get("track")))
+
+
+@app.route("/api/voice/status")
+def voice_status():
+    return jsonify(tts_service.status())
+
+
+@app.route("/api/voice/speak", methods=["POST"])
+def voice_speak():
+    data = request.get_json(silent=True) or {}
+    text = str(data.get("text", "")).strip()
+    if not text:
+        return jsonify({"error": "No text provided."}), 400
+    try:
+        speed = float(data.get("speed", 1.0))
+    except (TypeError, ValueError):
+        speed = 1.0
+    try:
+        audio, latency_ms, cached = tts_service.synthesize(text, speed)
+    except Exception as exc:
+        # The browser falls back to its own voice on any non-200 response.
+        return jsonify({"error": f"Voice unavailable: {exc}"}), 503
+    return Response(audio, mimetype="audio/mpeg", headers={
+        "X-TTS-Latency-Ms": str(latency_ms),
+        "X-TTS-Cached": "true" if cached else "false",
+        "Cache-Control": "private, max-age=3600",
     })
 
-# Send random interview question
-@app.route("/question")
-def get_question():
-    return jsonify({
-        "question": random.choice(QUESTIONS)
-    })
 
-# Analyze answer
-@app.route("/analyze", methods=["POST"])
-def analyze():
-    data = request.get_json()
-    answer = data.get("answer", "").lower()
+# ---------------------------------------------------------- coding API
 
-    words = answer.split()
-    filler_count = sum(words.count(w) for w in FILLER_WORDS)
+@app.route("/api/coding/problems")
+def coding_problems():
+    return jsonify(coding_bank.list_problems())
 
-    sentiment = TextBlob(answer).sentiment.polarity
-    confidence = max(1, min(10, int((sentiment + 1) * 5)))
-    clarity = max(1, 10 - filler_count)
 
-    feedback = []
+@app.route("/api/coding/problems/<problem_id>")
+def coding_problem(problem_id):
+    problem = coding_bank.get_problem(problem_id)
+    if not problem:
+        return jsonify({"error": "Problem not found."}), 404
+    return jsonify(problem)
 
-    if filler_count > 3:
-        feedback.append("Reduce filler words to sound more confident.")
 
-    if confidence < 5:
-        feedback.append("Use more positive and assertive language.")
+@app.route("/api/coding/leetcode")
+def coding_leetcode():
+    mode = request.args.get("mode", "daily")
+    problem = (leetcode_client.daily_problem() if mode == "daily"
+               else leetcode_client.random_problem(request.args.get("difficulty")))
+    if not problem:
+        return jsonify({"error": "LeetCode could not be reached right now. Try a built-in problem instead."}), 502
+    return jsonify(problem)
 
-    if len(words) < 20:
-        feedback.append("Answer is too short. Try adding examples or details.")
 
-    return jsonify({
-        "confidence": confidence,
-        "clarity": clarity,
-        "filler_words": filler_count,
-        "feedback": feedback
-    })
+# ------------------------------------------------------------ quiz API
 
-TECHNICAL_SKILLS = ["python", "javascript", "html", "css", "sql", "git", "react", "node", "flask", "django", "aws", "docker", "kubernetes", "java", "c++", "ruby", "php", "typescript", "mongodb", "postgresql"]
-IMPACT_WORDS = ["developed", "implemented", "designed", "managed", "led", "optimized", "increased", "reduced", "solved", "created", "built", "delivered"]
+@app.route("/api/quiz/<topic>")
+def quiz_questions(topic):
+    if topic not in quiz_bank.QUIZZES:
+        return jsonify({"error": "Unknown topic."}), 404
+    return jsonify({"topic": topic, "name": quiz_bank.TOPICS[topic]["name"], "questions": quiz_bank.QUIZZES[topic]})
+
+
+# ---------------------------------------------------------- resume API
 
 @app.route("/extract-resume", methods=["POST"])
 def extract_resume():
@@ -450,206 +336,70 @@ def extract_resume():
     return jsonify({"filename": uploaded.filename, "text": extracted_text})
 
 
+SKILLS = {
+    "Languages": ["python", "javascript", "typescript", "java", "c++", "c#", "go", "rust", "kotlin", "swift", "sql", "ruby", "php", "scala"],
+    "Frontend": ["react", "next.js", "vue", "angular", "svelte", "html", "css", "tailwind", "redux"],
+    "Backend": ["node", "express", "flask", "django", "fastapi", "spring", "graphql", "rest", "grpc"],
+    "Data & ML": ["pandas", "numpy", "pytorch", "tensorflow", "scikit-learn", "spark", "llm", "nlp", "machine learning"],
+    "Infrastructure": ["aws", "gcp", "azure", "docker", "kubernetes", "terraform", "ci/cd", "linux", "git"],
+    "Databases": ["postgresql", "mysql", "mongodb", "redis", "elasticsearch", "dynamodb", "sqlite"],
+}
+ACTION_VERBS = ["built", "designed", "implemented", "led", "launched", "optimized", "optimised", "reduced",
+                "increased", "improved", "automated", "migrated", "shipped", "scaled", "delivered", "owned", "mentored"]
+WEAK_PHRASES = ["responsible for", "worked on", "helped with", "involved in", "assisted", "duties included"]
+
+
+def _has_term(text, term):
+    return re.search(r"(?<![a-z0-9])" + re.escape(term) + r"(?![a-z0-9])", text) is not None
+
+
 @app.route("/analyze-portfolio", methods=["POST"])
 def analyze_portfolio():
-    data = request.get_json()
-    text = data.get("portfolio_text", "").lower()
-    
+    data = request.get_json(silent=True) or {}
+    raw = str(data.get("portfolio_text", ""))[:300000]
+    text = raw.lower()
     if not text.strip():
-        return jsonify({"error": "Please provide some text to analyze."}), 400
+        return jsonify({"error": "Add some resume or project text first."}), 400
 
-    words = text.split()
-    
-    # 1. Skill Analysis
-    found_skills = [s for s in TECHNICAL_SKILLS if s in text]
-    skill_score = min(10, len(found_skills) * 2)
-    
-    # 2. Impact Analysis
-    found_impacts = [w for w in IMPACT_WORDS if w in text]
-    impact_score = min(10, len(found_impacts) * 1.5)
-    
-    # 3. Tone Analysis
-    sentiment = TextBlob(text).sentiment.polarity
-    tone_score = max(1, min(10, int((sentiment + 1) * 5)))
-    
-    # 4. Overall Score
-    overall_score = int((skill_score + impact_score + tone_score) / 3 * 10)
-    
+    words = re.findall(r"[a-z0-9+#.]+", text)
+    skills = {group: [s for s in terms if _has_term(text, s)] for group, terms in SKILLS.items()}
+    skills = {g: s for g, s in skills.items() if s}
+    skill_count = sum(len(s) for s in skills.values())
+    verbs = [v for v in ACTION_VERBS if _has_term(text, v)]
+    weak = [p for p in WEAK_PHRASES if p in text]
+    metrics = re.findall(r"\b\d+(?:\.\d+)?\s?(?:%|(?:percent|x|k|m|ms|users|customers|requests)\b)", text)
+
+    skill_score = min(100, skill_count * 9)
+    impact_score = min(100, len(verbs) * 12 + len(metrics) * 10 - len(weak) * 8)
+    impact_score = max(0, impact_score)
+    length_score = 100 if 250 <= len(words) <= 1200 else (60 if len(words) >= 120 else 30)
+    score = round(0.4 * skill_score + 0.45 * impact_score + 0.15 * length_score)
+
     feedback = []
-    if len(found_skills) < 3:
-        feedback.append("Try to highlight more specific technical skills.")
-    if len(found_impacts) < 3:
-        feedback.append("Use more action verbs like 'Optimized' or 'Delivered' to show impact.")
-    if tone_score < 5:
-        feedback.append("Your tone seems a bit passive. Try using more assertive and positive language.")
-    if len(words) < 50:
-        feedback.append("Your portfolio description is a bit short. Add more details about your projects.")
+    if len(metrics) < 3:
+        feedback.append("Quantify results. Add numbers such as latency saved, users served or percent improved.")
+    if weak:
+        feedback.append("Replace passive phrases like \"" + weak[0] + "\" with what you built and what changed.")
+    if len(verbs) < 4:
+        feedback.append("Start bullet points with strong verbs: built, led, reduced, shipped.")
+    if skill_count < 5:
+        feedback.append("Name the specific tools and technologies you used in each project.")
+    if len(words) < 120:
+        feedback.append("This is short. Describe two or three projects with your role and the outcome.")
+    if not feedback:
+        feedback.append("Strong profile. Tailor the top three bullets to each role you apply for.")
 
     return jsonify({
-        "score": overall_score,
-        "skills": found_skills,
-        "impacts": found_impacts,
-        "tone": tone_score,
-        "feedback": feedback
+        "score": score,
+        "skills": skills,
+        "verbs": verbs,
+        "metrics": metrics[:12],
+        "weak_phrases": weak,
+        "word_count": len(words),
+        "feedback": feedback,
     })
 
-# ==========================================
-# VOICE-NATIVE RIME & INTERRUPTION API
-# ==========================================
-
-@app.route("/api/voice/status", methods=["GET"])
-def voice_status():
-    """Return Rime service status and telemetry health."""
-    status = rime_service.get_rime_status()
-    status["telemetry"] = {
-        "total_interruptions": TELEMETRY["total_interruptions"],
-        "total_turns": TELEMETRY["total_turns"],
-        "avg_barge_in_latency_ms": (
-            round(sum(TELEMETRY["barge_in_latencies"]) / len(TELEMETRY["barge_in_latencies"]), 1)
-            if TELEMETRY["barge_in_latencies"] else 0
-        )
-    }
-    return jsonify(status)
-
-@app.route("/api/voice/question", methods=["GET"])
-def voice_question():
-    """Fetch next interview question with simplified version and hints."""
-    topic = request.args.get("topic", "behavioral")
-    q = voice_agent.get_question(topic)
-    TELEMETRY["questions_asked"] += 1
-    return jsonify({
-        "question": q,
-        "topic": topic
-    })
-
-@app.route("/api/voice/speak", methods=["POST"])
-def voice_speak():
-    """
-    Synthesizes speech using Rime's Mist API.
-    Streams audio bytes directly back to browser with performance headers.
-    """
-    data = request.get_json() or {}
-    text = data.get("text", "").strip()
-    speaker = data.get("speaker")
-    model_id = data.get("model_id")
-    speed_alpha = float(data.get("speed_alpha", 1.0))
-
-    if not text:
-        return jsonify({"error": "No text provided"}), 400
-
-    try:
-        synth = rime_service.synthesize_speech(
-            text=text,
-            speaker=speaker,
-            model_id=model_id,
-            speed_alpha=speed_alpha
-        )
-
-        headers = {
-            "Content-Type": synth["content_type"],
-            "X-Rime-Latency-Ms": str(synth["latency_ms"]),
-            "X-Rime-Source": synth["source"],
-            "X-Rime-Cached": "true" if synth.get("cached") else "false",
-            "X-Rime-Speaker": synth.get("speaker", "astra"),
-            "X-Rime-Model": synth.get("model", "mistv2")
-        }
-        
-        # If fallback simulation, include text so browser Web Speech can optionally articulate
-        if synth["source"] == "simulation_fallback":
-            headers["X-Rime-Fallback-Text"] = urllib.parse.quote(synth.get("fallback_text", ""))
-
-        return Response(synth["audio_bytes"], mimetype=synth["content_type"], headers=headers)
-    except Exception as e:
-        return jsonify({"error": str(e)}), 500
-
-@app.route("/api/voice/turn", methods=["POST"])
-def voice_turn():
-    """
-    Core Full-Duplex Conversational Turn Handler.
-    Differentiates between:
-    1. Mid-speech Interruptions / Barge-ins ("Stop, explain that simpler")
-    2. Spoken candidate answers ("I implemented indexing using B-Trees...")
-    """
-    data = request.get_json() or {}
-    user_input = data.get("user_input", "").strip()
-    current_q = data.get("current_question", {})
-    topic = data.get("topic", "behavioral")
-    is_barge_in = data.get("is_barge_in", False)
-    barge_in_latency_ms = data.get("barge_in_latency_ms", None)
-
-    TELEMETRY["total_turns"] += 1
-
-    # Check for interruption
-    detected = voice_agent.detect_interruption(user_input)
-    is_interruption = is_barge_in or detected["is_interruption"]
-
-    if is_interruption:
-        TELEMETRY["total_interruptions"] += 1
-        int_type = detected["type"] or "stop"
-        TELEMETRY["interruption_types"][int_type] = TELEMETRY["interruption_types"].get(int_type, 0) + 1
-        
-        if barge_in_latency_ms is not None and barge_in_latency_ms > 0:
-            TELEMETRY["barge_in_latencies"].append(float(barge_in_latency_ms))
-
-        # Generate context-aware recovery response
-        recovery = voice_agent.handle_interruption_recovery(int_type, current_q)
-
-        return jsonify({
-            "mode": "interruption_recovery",
-            "interruption_type": int_type,
-            "barge_in_latency_ms": barge_in_latency_ms,
-            "recovery_title": recovery["recovery_title"],
-            "spoken_script": recovery["spoken_script"],
-            "new_question": recovery["new_question"],
-            "speed_alpha": recovery.get("speed_alpha", 1.0)
-        })
-
-    # Normal Candidate Answer Evaluation
-    eval_result = voice_agent.evaluate_spoken_answer(user_input, current_q)
-    TELEMETRY["total_filler_words"] += eval_result["total_fillers"]
-
-    return jsonify({
-        "mode": "answer_evaluation",
-        "evaluation": eval_result,
-        "spoken_script": eval_result["spoken_summary"]
-    })
-
-@app.route("/api/voice/telemetry", methods=["GET"])
-def voice_telemetry():
-    """Returns real-time engineering telemetry for hackathon judges."""
-    latencies = TELEMETRY["barge_in_latencies"]
-    avg_latency = round(sum(latencies) / len(latencies), 1) if latencies else 0
-    min_latency = round(min(latencies), 1) if latencies else 0
-    max_latency = round(max(latencies), 1) if latencies else 0
-
-    return jsonify({
-        "total_turns": TELEMETRY["total_turns"],
-        "total_interruptions": TELEMETRY["total_interruptions"],
-        "interruption_types": TELEMETRY["interruption_types"],
-        "barge_in_metrics": {
-            "avg_cutoff_ms": avg_latency,
-            "min_cutoff_ms": min_latency,
-            "max_cutoff_ms": max_latency,
-            "sample_count": len(latencies)
-        },
-        "total_filler_words": TELEMETRY["total_filler_words"],
-        "questions_asked": TELEMETRY["questions_asked"]
-    })
-
-@app.route("/api/voice/reset-metrics", methods=["POST"])
-def voice_reset_metrics():
-    """Reset telemetry metrics for a clean demo recording run."""
-    global TELEMETRY
-    TELEMETRY = {
-        "total_turns": 0,
-        "total_interruptions": 0,
-        "interruption_types": {},
-        "barge_in_latencies": [],
-        "total_filler_words": 0,
-        "questions_asked": 0
-    }
-    return jsonify({"success": True, "message": "Telemetry reset successfully"})
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8080))
-    app.run(host="0.0.0.0", port=port, debug=True)
+    app.run(host="0.0.0.0", port=port, debug=os.environ.get("FLASK_DEBUG") == "1")

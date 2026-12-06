@@ -1,129 +1,58 @@
-# AI Interviewer 🎙️ [Rime Voice Edition]
+# Minterviewer
 
-A real-time, **voice-native AI mock interview agent** powered by **Rime TTS** (`mistv2`/`mistv3`), designed for low-latency conversational interviews with **instant audio barge-in interruption and adaptive recovery**.
+A voice-first mock interview app. The interviewer asks real questions out loud, listens to your spoken answer, and scores it against a rubric of what strong answers cover. It also includes coding practice with tests that run in your browser, technical quizzes, and a resume review.
 
-![Status](https://img.shields.io/badge/Status-Voice_Native-success)
-![TTS](https://img.shields.io/badge/TTS-Rime_Mist_v2-purple)
-![Interruption](https://img.shields.io/badge/Barge--In_Cutoff-<200ms-brightgreen)
-![Tech](https://img.shields.io/badge/Tech-Flask%20%7C%20Web_Speech%20%7C%20Glassmorphism-blue)
+## What's inside
 
----
+| Page | What it does |
+| --- | --- |
+| **Interview** | Six tracks (Behavioral, Frontend, Backend, System design, Machine learning, Algorithms) with 48 questions. Speak or type your answer. You can talk over the interviewer, and voice commands like "repeat", "hint", "explain it simply", "skip" and "I'm done" work hands-free. Each answer is scored on coverage, structure, depth and delivery, with a checklist of what you hit and missed. |
+| **Coding** | 18 classic interview problems with hidden tests, in Python (via Pyodide) or JavaScript. Code runs in a Web Worker in your browser, never on the server. You can also pull LeetCode's daily or a random problem. |
+| **Quiz** | 60 screening-level questions across six topics. Each one gets an explanation right after you answer. |
+| **Resume** | Upload a PDF, DOCX or project folder. You see the skills detected, impact metrics, action verbs and passive phrases worth rewriting. |
 
-## 🌟 The Rime Voice Innovation: "Interrupt Me"
+## Quick start
 
-In real interviews, candidates naturally clarify questions, ask for hints, or interrupt an overly complex prompt. Most voice bots break or talk over the user. 
-
-This project solves this hard voice-engineering challenge:
-
-1. **Full-Duplex Speech & VAD**: The candidate's microphone remains actively streaming even while Rime is speaking.
-2. **Instant Barge-In Cutoff**: When speech or an interruption is detected, Rime's audio stream is halted in **$< 200\text{ ms}$**, and any in-flight synthesis request is immediately aborted via `AbortController`.
-3. **Context-Aware Intent Recovery**:
-   - *"Stop, explain that more simply"* $\rightarrow$ Translates technical questions into **ELI5 (Explain Like I'm 5)** analogies.
-   - *"Can you repeat that?"* $\rightarrow$ Smoothly replays the question without awkward restarts.
-   - *"I'm stuck, give me a hint"* $\rightarrow$ Offers scaffolded hints and clues.
-   - *"Slow down"* $\rightarrow$ Adjusts speaking rate (`speed_alpha: 0.85`).
-4. **Live Telemetry HUD (Hackathon Evidence)**:
-   - Live **Barge-In Cutoff Latency (ms)** meter.
-   - Live **Recovery TTFA (Time to First Audio)** timer.
-   - Real-time audit log tracking interruption classifications and resolution success.
-   - Spoken filler-word tracker (`um`, `uh`, `like`, `basically`).
-
----
-
-## 🏗️ Architecture
-
-```text
-[Candidate Speaks] ──(Microphone)──> [Continuous Web Speech / VAD]
-                                                │
-                                  ┌─────────────┴─────────────┐
-                                  ▼                           ▼
-                         [Agent is Silent]           [Rime is Speaking!]
-                                  │                           │
-                                  │                 🛑 BARGE-IN DETECTED
-                                  │                 1. Abort Audio (<150ms)
-                                  │                 2. Cancel in-flight TTS
-                                  │                 3. Log Cutoff Timestamp
-                                  │                           │
-                                  ▼                           ▼
-                         [Process Response]          [Interruption Handler]
-                                  │                 ("Explain simpler", etc.)
-                                  │                           │
-                                  └─────────────┬─────────────┘
-                                                ▼
-                                   [Generate Tailored Prompt]
-                                                │
-                                                ▼
-                                     [Rime TTS API: Mistv2]
-                                  (ultra-low latency synthesis)
-                                                │
-                                                ▼
-                                       🔊 [Rime Speaks]
-                                 (Telemetry logged on HUD)
-```
-
----
-
-## 🛠️ Tech Stack
-
-- **Backend**: Python (Flask)
-- **Voice & TTS**: [Rime AI API](https://rime.ai/) (`mistv2` / `mistv3`, speaker: `astra`, `marsh`)
-- **Speech Input**: Web Speech API (Continuous Full-Duplex Speech Recognition & VAD)
-- **Interruption Engine**: Client-side instant audio cancellation + AbortController + Server-side recovery classifier
-- **Evaluation & NLP**: `TextBlob` (Sentiment/Confidence) + Custom Verbal Fluency & Filler-Word Counter
-- **UI**: Modern Glassmorphic Dashboard with Canvas Audio Orb & Telemetry HUD
-
----
-
-## 🚀 Quick Start
-
-### 1. Clone & Install
 ```bash
 git clone https://github.com/ridaafreen-er/AI_Interviewer.git
 cd AI_Interviewer
 pip install -r requirements.txt
-```
-
-### 2. Configure Rime API Key
-Copy `.env.example` to `.env` and add your Rime API key:
-```env
-RIME_API_KEY=your_rime_api_key_here
-RIME_SPEAKER=astra
-RIME_MODEL_ID=mistv2
-RIME_SPEED_ALPHA=1.0
-```
-*(Note: If `RIME_API_KEY` is not provided, the app automatically runs in **Simulation Mode** using local fallback chimes and client-side speech synthesis so the entire pipeline and interruption logic can be demonstrated offline!)*
-
-### 3. Run the App
-```bash
+cp .env.example .env        # optional: every setting has a default
 python app.py
 ```
-Open **`http://localhost:8080`** in Google Chrome or Microsoft Edge.
 
----
+Open http://localhost:8080 in Chrome or Edge. Speech recognition needs one of those browsers, and headphones stop the interviewer from hearing itself.
 
-## 📂 Project Structure
+## Configuration (`.env`)
+
+| Variable | Purpose |
+| --- | --- |
+| `SECRET_KEY` | Keeps people signed in across restarts. Set this in production. |
+| `EDGE_TTS_VOICE` | Interviewer voice, for example `en-US-AriaNeural` or `en-IN-NeerjaNeural`. Free, no key needed. |
+| `LLM_API_KEY`, `LLM_BASE_URL`, `LLM_MODEL` | Optional AI-written feedback and follow-up questions through any OpenAI-compatible API. Groq has a free tier. |
+| `DATABASE_URL` | Postgres in production. Without it, a local SQLite file is used. |
+
+## Project structure
 
 ```text
-AI_Interviewer/
-├── app.py                     # Main Flask server + Voice API routes
-├── rime_service.py            # Rime TTS client (Mist models, caching, fallback)
-├── voice_agent.py             # Interruption classifier & recovery prompt engine
-├── requirements.txt           # Flask, requests, python-dotenv, textblob
-├── .env.example               # Environment variables template
-├── static/
-│   ├── style.css              # Glassmorphic layout, Voice Orb, Telemetry HUD
-│   ├── voice_controller.js    # Duplex audio, VAD, Barge-In cutoff (<200ms)
-│   └── audio_visualizer.js    # Glowing canvas orb reacting to speech states
-└── templates/
-    ├── index.html             # Voice Studio with Telemetry HUD & Interruption dock
-    ├── quiz.html              # Technical quiz suite
-    └── portfolio.html         # Portfolio intelligence scanner
+app.py               Flask routes: auth, pages and JSON APIs
+question_bank.py     Interview questions and rubrics, by track
+interview_engine.py  Scores an answer: coverage, structure, depth, delivery
+llm.py               Optional AI feedback (OpenAI-compatible API)
+tts_service.py       Interviewer voice via edge-tts, with an LRU cache
+coding_bank.py       Coding problems, signatures and test cases
+leetcode_client.py   LeetCode daily/random problems, HTML sanitised
+quiz_bank.py         Quiz questions with explanations
+templates/           base.html layout plus one template per page
+static/css/app.css   The design system: palette, type, components
+static/js/           interview.js, coding.js, runner workers, common.js
+docs/REDESIGN.md     What changed in the redesign, and why
 ```
 
----
+## Deploying
 
-## 🤝 Contributing
-Contributions are welcome! Feel free to submit an issue or PR.
+The `Procfile` runs gunicorn with 2 workers and 4 threads. On Render or Railway, set `SECRET_KEY` and `DATABASE_URL`.
 
-## 📄 License
-MIT License. Created by [Rida Aafreen](https://github.com/ridaafreen-er).
+## License
+
+MIT. Created by [Rida Aafreen](https://github.com/ridaafreen-er).
