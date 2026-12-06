@@ -1,110 +1,170 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Technical Quiz · AI Interviewer</title>
-    <link rel="icon" type="image/svg+xml" href="/static/minterviewer_logo.svg">
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body class="technical-quiz-page">
-<div class="top-bar">
-    <a class="nav-content" href="/interview">
-        <img src="/static/minterviewer_logo.svg" class="nav-logo" alt="">
-        <span class="brand-name">Minterviewer</span>
-    </a>
-    <nav class="nav-links" aria-label="Main navigation">
-        <a href="/interview" class="nav-link">Voice Studio</a>
-        <a href="/quiz" class="nav-link active">Technical Quiz</a>
-        <a href="/portfolio_page" class="nav-link">Portfolio Analysis</a>
-        <a href="/logout" class="nav-link">Sign out</a>
-    </nav>
-</div>
-<main class="quiz-shell">
-    <section id="topic-selection" class="quiz-panel">
-        <div class="quiz-eyebrow">PRACTICE MODE</div>
-        <h1>Choose your challenge</h1>
-        <p class="quiz-intro">Pick a topic to start a short knowledge check. Your score appears when you finish.</p>
-        <div class="quiz-topic-grid">
-            <button class="quiz-topic-card" onclick="startTechnicalQuiz('web')"><span class="quiz-topic-icon">⌘</span><span><strong>Web Development</strong><small>HTML, CSS and JavaScript</small></span><b>→</b></button>
-            <button class="quiz-topic-card" onclick="startTechnicalQuiz('backend')"><span class="quiz-topic-icon">▤</span><span><strong>Backend</strong><small>Databases and server design</small></span><b>→</b></button>
-            <button class="quiz-topic-card" onclick="startTechnicalQuiz('api')"><span class="quiz-topic-icon">⇄</span><span><strong>API Design</strong><small>HTTP and integration basics</small></span><b>→</b></button>
-            <button class="quiz-topic-card" onclick="startTechnicalQuiz('ai_ds_ml')"><span class="quiz-topic-icon">✳</span><span><strong>AI, Data &amp; ML</strong><small>Models, data and evaluation</small></span><b>→</b></button>
-        </div>
-    </section>
-    <section id="quiz-area" class="quiz-panel" style="display:none" aria-live="polite">
-        <div class="quiz-question-top"><span id="quiz-topic-label" class="quiz-eyebrow"></span><button class="quiz-text-button" onclick="backToTopics()">Exit quiz</button></div>
-        <div class="quiz-progress-label"><span id="question-count"></span><span id="progress-percent"></span></div>
-        <div class="quiz-progress"><div id="progress-fill"></div></div>
-        <h1 id="question-text"></h1>
-        <div id="options-container" class="quiz-options"></div>
-        <p id="quiz-error" class="quiz-error" role="alert"></p>
-    </section>
-    <section id="results-area" class="quiz-panel quiz-results" style="display:none">
-        <div class="quiz-eyebrow">CHALLENGE COMPLETE</div>
-        <h1>Your results</h1>
-        <div class="quiz-score"><strong id="score-text"></strong><span id="level-text"></span></div>
-        <div id="answer-review" class="quiz-review"></div>
-        <div class="quiz-result-actions"><button class="quiz-primary" onclick="backToTopics()">Choose another topic</button><a class="quiz-secondary" href="/portfolio_page">Analyze your portfolio</a></div>
-    </section>
+{% extends "base.html" %}
+{% block title %}Technical quiz{% endblock %}
+
+{% block content %}
+<main class="page page-narrow">
+  <section id="view-topics" class="fade-in">
+    <div class="page-head">
+      <div class="eyebrow">Technical quiz</div>
+      <h1 class="display">Ten questions. Explanations after every one.</h1>
+      <p class="lede">The kind of questions screening rounds use. Each one has a tempting wrong answer, so read carefully.</p>
+    </div>
+    <div class="choice-grid" id="topic-grid">
+      {% for key, t in topics.items() %}
+      <button type="button" class="choice" data-topic="{{ key }}">
+        <span class="choice-title">{{ t.name }}<span class="subtle" data-best="{{ key }}"></span></span>
+        <span class="choice-desc">{{ t.description }}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section id="view-quiz" hidden>
+    <div class="session-top">
+      <button class="btn btn-ghost btn-sm" id="exit-btn"><svg class="i i-sm"><use href="#i-arrow-left"/></svg>Topics</button>
+      <span class="subtle" id="q-count"></span>
+      <div class="progress"><span id="q-progress" style="width:0%"></span></div>
+      <span class="subtle" id="q-score"></span>
+    </div>
+    <article class="card quiz-card">
+      <span class="eyebrow" id="q-topic"></span>
+      <div class="quiz-q" id="q-text"></div>
+      <pre class="quiz-code" id="q-code" hidden></pre>
+      <div class="quiz-options" id="q-options" role="group" aria-label="Answer options"></div>
+      <div class="callout explain fade-in" id="q-explain" hidden></div>
+      <div class="quiz-foot">
+        <span class="subtle">Press <span class="kbd">1</span>–<span class="kbd">4</span> to answer, <span class="kbd">Enter</span> to continue</span>
+        <button class="btn btn-primary" id="next-btn" disabled>Next<svg class="i"><use href="#i-arrow-right"/></svg></button>
+      </div>
+    </article>
+  </section>
+
+  <section id="view-results" hidden>
+    <div class="summary-head">
+      <div>
+        <div class="eyebrow" id="r-topic"></div>
+        <h1 class="display" id="r-title"></h1>
+      </div>
+      <div class="row">
+        <button class="btn btn-secondary" id="topics-btn">All topics</button>
+        <button class="btn btn-primary" id="retry-btn"><svg class="i"><use href="#i-refresh"/></svg>Retake</button>
+      </div>
+    </div>
+    <div class="summary-stats" id="r-stats" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="card"><div class="card-head"><h3>Review</h3><span class="subtle" id="r-review-note"></span></div><div class="card-body" id="r-review"></div></div>
+  </section>
 </main>
+{% endblock %}
+
+{% block scripts %}
 <script>
-let currentQuestions=[], currentQuestionIndex=0, userAnswers=[], selectedTopic="", importedQuiz=false;
-const topicNames={web:"Web Development",backend:"Backend",api:"API Design",ai_ds_ml:"AI, Data & ML"};
-function startTechnicalQuiz(topic){
-    selectedTopic=topic; importedQuiz=false;
-    fetch(`/technical-questions/${encodeURIComponent(topic)}`).then(r=>{if(!r.ok)throw new Error();return r.json();})
-    .then(data=>beginQuiz(data,topicNames[topic]||topic)).catch(()=>showQuizError("Questions could not be loaded. Please try again."));
-}
-function beginQuiz(questions,label){
-    currentQuestions=questions; currentQuestionIndex=0; userAnswers=[];
-    document.getElementById("quiz-topic-label").textContent=label;
-    document.getElementById("topic-selection").style.display="none";
-    document.getElementById("results-area").style.display="none";
-    document.getElementById("quiz-area").style.display="block";
-    showQuestion();
-}
-function showQuestion(){
-    if(currentQuestionIndex>=currentQuestions.length){submitResults();return;}
-    const q=currentQuestions[currentQuestionIndex];
-    document.getElementById("question-count").textContent=`QUESTION ${currentQuestionIndex+1} OF ${currentQuestions.length}`;
-    const pct=Math.round(currentQuestionIndex/currentQuestions.length*100);
-    document.getElementById("progress-percent").textContent=pct+"%";
-    document.getElementById("progress-fill").style.width=pct+"%";
-    document.getElementById("question-text").textContent=q.question;
-    const container=document.getElementById("options-container"); container.replaceChildren();
-    q.options.forEach((opt,index)=>{
-        const btn=document.createElement("button"); btn.className="quiz-option"; btn.type="button";
-        btn.innerHTML='<span class="quiz-option-letter"></span><span class="quiz-option-copy"></span><span class="quiz-option-mark" aria-hidden="true">→</span>';
-        btn.querySelector(".quiz-option-letter").textContent=String.fromCharCode(65+index);
-        btn.querySelector(".quiz-option-copy").textContent=opt;
-        btn.onclick=()=>{userAnswers.push(index);currentQuestionIndex++;showQuestion();};
-        container.appendChild(btn);
+  const quiz = { topic: null, name: "", items: [], i: 0, answers: [], startedAt: 0 };
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function view(name) {
+    ["topics", "quiz", "results"].forEach((v) => ($(`#view-${v}`).hidden = v !== name));
+    $(`#view-${name}`).classList.add("fade-in");
+    window.scrollTo({ top: 0 });
+  }
+
+  function renderBest() {
+    const best = store.get("mi.quizBest", {});
+    $$("[data-best]").forEach((el) => { const b = best[el.dataset.best]; el.textContent = b != null ? `best ${b}/10` : ""; });
+  }
+
+  async function startQuiz(topic) {
+    try {
+      const data = await api(`/api/quiz/${topic}`);
+      quiz.topic = topic;
+      quiz.name = data.name;
+      // Shuffle questions and options, remembering where the right answer moved.
+      quiz.items = shuffle(data.questions.map((q) => {
+        const order = shuffle(q.options.map((_, k) => k));
+        return { ...q, options: order.map((k) => q.options[k]), answer: order.indexOf(q.answer) };
+      }));
+      quiz.i = 0;
+      quiz.answers = [];
+      quiz.startedAt = Date.now();
+      $("#q-topic").textContent = quiz.name;
+      view("quiz");
+      renderQuestion();
+    } catch (e) { toast(e.message); }
+  }
+
+  function renderQuestion() {
+    const q = quiz.items[quiz.i];
+    const correct = quiz.answers.filter((a, k) => a === quiz.items[k].answer).length;
+    $("#q-count").textContent = `${quiz.i + 1} / ${quiz.items.length}`;
+    $("#q-progress").style.width = `${(quiz.i / quiz.items.length) * 100}%`;
+    $("#q-score").textContent = quiz.i ? `${correct} correct` : "";
+    $("#q-text").textContent = q.question;
+    $("#q-code").hidden = !q.code;
+    $("#q-code").textContent = q.code || "";
+    $("#q-explain").hidden = true;
+    $("#next-btn").disabled = true;
+    $("#next-btn").firstChild.textContent = quiz.i === quiz.items.length - 1 ? "See results" : "Next";
+    $("#q-options").innerHTML = q.options.map((o, k) =>
+      `<button class="quiz-opt" data-k="${k}"><span class="key">${k + 1}</span><span>${escapeHtml(o)}</span></button>`).join("");
+    $$("#q-options .quiz-opt").forEach((b) => b.addEventListener("click", () => answer(Number(b.dataset.k))));
+  }
+
+  function answer(k) {
+    if (quiz.answers[quiz.i] !== undefined) return;
+    const q = quiz.items[quiz.i];
+    quiz.answers[quiz.i] = k;
+    $$("#q-options .quiz-opt").forEach((b, idx) => {
+      b.disabled = true;
+      if (idx === q.answer) b.classList.add("correct");
+      else if (idx === k) b.classList.add("wrong");
     });
-    document.getElementById("quiz-error").textContent="";
-}
-function submitResults(){
-    document.getElementById("quiz-area").style.display="none";
-    const correct=userAnswers.reduce((n,a,i)=>n+(a===currentQuestions[i].answer?1:0),0);
-    const score=Math.round(correct/currentQuestions.length*100);
-    const level=score>=80?"Advanced":score>=50?"Intermediate":"Beginner";
-    document.getElementById("score-text").textContent=score+"%";
-    document.getElementById("level-text").textContent=`${correct} correct out of ${currentQuestions.length} · ${level}`;
-    const review=document.getElementById("answer-review"); review.replaceChildren();
-    currentQuestions.forEach((q,i)=>{
-        const row=document.createElement("div"); row.className="quiz-review-row "+(userAnswers[i]===q.answer?"correct":"incorrect");
-        const title=document.createElement("strong"); title.textContent=q.question;
-        const detail=document.createElement("span"); detail.textContent=userAnswers[i]===q.answer?"Correct":`Correct answer: ${q.options[q.answer]}`;
-        row.append(title,detail); review.appendChild(row);
-    });
-    document.getElementById("results-area").style.display="block";
-    document.getElementById("progress-fill").style.width="100%";
-}
-function showQuizError(message){document.getElementById("quiz-error").textContent=message;}
-function backToTopics(){
-    document.getElementById("quiz-area").style.display="none"; document.getElementById("results-area").style.display="none";
-    document.getElementById("topic-selection").style.display="block";
-}
+    const right = k === q.answer;
+    $("#q-explain").innerHTML = `<strong style="display:block;margin-bottom:4px;color:var(${right ? "--good" : "--bad"})">${right ? "Correct" : "Not quite"}</strong>${escapeHtml(q.explanation)}`;
+    $("#q-explain").hidden = false;
+    $("#next-btn").disabled = false;
+    $("#next-btn").focus();
+  }
+
+  function next() {
+    if (quiz.answers[quiz.i] === undefined) return;
+    if (quiz.i + 1 < quiz.items.length) { quiz.i++; renderQuestion(); } else results();
+  }
+
+  function results() {
+    const correct = quiz.answers.filter((a, k) => a === quiz.items[k].answer).length;
+    const total = quiz.items.length;
+    const best = store.get("mi.quizBest", {});
+    best[quiz.topic] = Math.max(best[quiz.topic] || 0, correct);
+    store.set("mi.quizBest", best);
+    renderBest();
+
+    $("#r-topic").textContent = quiz.name;
+    $("#r-title").textContent = correct >= 9 ? "Excellent. Interview ready" : correct >= 7 ? "Solid. A couple of gaps to close" : correct >= 5 ? "Halfway there" : "Worth another pass";
+    $("#r-stats").innerHTML = [[`${correct}/${total}`, "Correct"], [`${Math.round((correct / total) * 100)}%`, "Score"], [formatClock((Date.now() - quiz.startedAt) / 1000), "Time taken"]]
+      .map(([v, l]) => `<div class="stat"><div class="stat-val">${v}</div><div class="stat-label">${l}</div></div>`).join("");
+    const missed = quiz.items.map((q, k) => ({ q, k })).filter(({ q, k }) => quiz.answers[k] !== q.answer);
+    $("#r-review-note").textContent = missed.length ? `${missed.length} to revisit` : "nothing missed";
+    $("#r-review").innerHTML = missed.length ? missed.map(({ q, k }) => `
+      <div class="review-item">
+        <strong>${escapeHtml(q.question)}</strong>
+        ${q.code ? `<pre class="quiz-code" style="margin:10px 0">${escapeHtml(q.code)}</pre>` : ""}
+        <p><span style="color:var(--bad)">You said:</span> ${escapeHtml(q.options[quiz.answers[k]])}</p>
+        <p><span style="color:var(--good)">Answer:</span> ${escapeHtml(q.options[q.answer])}</p>
+        <p>${escapeHtml(q.explanation)}</p>
+      </div>`).join("") : '<p class="muted" style="margin:0">You answered everything correctly.</p>';
+    view("results");
+  }
+
+  $$("#topic-grid .choice").forEach((b) => b.addEventListener("click", () => startQuiz(b.dataset.topic)));
+  $("#next-btn").addEventListener("click", next);
+  $("#exit-btn").addEventListener("click", () => view("topics"));
+  $("#topics-btn").addEventListener("click", () => view("topics"));
+  $("#retry-btn").addEventListener("click", () => startQuiz(quiz.topic));
+  document.addEventListener("keydown", (e) => {
+    if ($("#view-quiz").hidden) return;
+    const n = Number(e.key);
+    if (n >= 1 && n <= quiz.items[quiz.i].options.length) answer(n - 1);
+    else if (e.key === "Enter" && document.activeElement.id !== "next-btn") next();
+  });
+  renderBest();
 </script>
-</body>
-</html>
+{% endblock %}

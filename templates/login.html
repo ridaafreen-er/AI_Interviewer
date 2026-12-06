@@ -1,179 +1,96 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI Interviewer · AI-Powered Interview Preparation</title>
-    <link rel="icon" type="image/svg+xml" href="/static/logo.png">
-    <link rel="stylesheet" href="/static/login.css">
-</head>
-<body class="login-page">
+{% extends "base.html" %}
+{% block title %}Sign in{% endblock %}
+{% block topbar %}{% endblock %}
 
-    <!-- Interactive Neural Constellation Background Canvas -->
-    <canvas id="plexus-canvas"></canvas>
-
-    <!-- Main Auth Container -->
-    <div class="login-wrapper">
-
-        <!-- Top Brand Header -->
-        <a href="/" class="brand-header">
-            <div class="brand-icon">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#05171d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 4.5a3 3 0 0 0-5.8 1 3.5 3.5 0 0 0-2 5.5 3.5 3.5 0 0 0 .8 6 3.5 3.5 0 0 0 7 1.5"/>
-                    <path d="M12 4.5a3 3 0 0 1 5.8 1 3.5 3.5 0 0 1 2 5.5 3.5 3.5 0 0 1-.8 6 3.5 3.5 0 0 1-7 1.5"/>
-                    <path d="M12 4.5V18.2"/>
-                    <path d="M7.2 9.8h1.4"/>
-                    <path d="M15.4 9.8h1.4"/>
-                    <path d="M7.2 14.2h1.4"/>
-                    <path d="M15.4 14.2h1.4"/>
-                </svg>
-            </div>
-            <span class="brand-title">Minterviewer</span>
-        </a>
-
-        <!-- Glassmorphism Card -->
-        <div class="auth-card">
-            <h1 class="auth-title" id="auth-title">Welcome back!</h1>
-            <p class="auth-subtitle" id="auth-subtitle">Ready to ace your next interview?</p>
-
-            <form class="auth-form" id="auth-form" onsubmit="handleAuthSubmit(event)">
-                <!-- Name Field (Hidden during Sign In, shown for Sign Up) -->
-                <div class="form-group" id="name-group" style="display: none;">
-                    <label class="form-label" for="full-name">Full Name</label>
-                    <input type="text" class="form-input" id="full-name" placeholder="Alex Morgan" autocomplete="name">
-                </div>
-
-                <!-- Email Field -->
-                <div class="form-group">
-                    <label class="form-label" for="email">Email</label>
-                    <input type="email" class="form-input" id="email" placeholder="you@example.com" autocomplete="email" required>
-                </div>
-
-                <!-- Password Field -->
-                <div class="form-group">
-                    <div class="form-label-row">
-                        <label class="form-label" for="password">Password</label>
-                        
-                    </div>
-                    <input type="password" class="form-input" id="password" placeholder="At least 8 characters" autocomplete="current-password" minlength="8" required>
-                </div>
-
-                <!-- Primary Submit Button -->
-                <button type="submit" class="btn-submit" id="submit-btn">
-                    <span id="btn-text">Sign In</span>
-                </button></form>
-
-            <!-- Bottom Toggle Text -->
-            <div class="auth-switch">
-                <span id="switch-prompt">Don't have an account?</span>
-                <a href="javascript:void(0)" class="switch-link" id="switch-link" onclick="toggleAuthMode()">Sign up</a>
-            </div>
-        </div>
-
-        <!-- Footer Tagline -->
-        <div class="auth-footer-note">
-            Powered by AI • Secure & Private
-        </div>
-
+{% block content %}
+<main class="auth">
+  <section class="auth-panel">
+    <a class="brand" href="/">
+      <img src="{{ url_for('static', filename='img/logo-light.svg') }}" alt="">
+      Minterviewer
+    </a>
+    <div class="auth-panel-body">
+      <h1>Practice the interview before the interview.</h1>
+      <p>A voice interviewer that asks real questions, listens to your answers, and tells you exactly what to improve.</p>
+      <ul class="auth-points">
+        <li><svg class="i"><use href="#i-mic"/></svg>Spoken mock interviews across six tracks, from behavioral to system design</li>
+        <li><svg class="i"><use href="#i-code"/></svg>Coding problems with test cases that run in your browser, plus LeetCode's daily problem</li>
+        <li><svg class="i"><use href="#i-check-circle"/></svg>Feedback against a rubric of what strong answers actually cover</li>
+      </ul>
     </div>
+    <div class="auth-foot">Works best in Chrome or Edge with a microphone.</div>
+  </section>
 
-    <!-- Bottom Left Refresh Button -->
-    <button class="bottom-control-btn btn-bottom-left" onclick="refreshPlexus()" title="Refresh Neural Background">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <polyline points="23 4 23 10 17 10"></polyline>
-            <polyline points="1 20 1 14 7 14"></polyline>
-            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-        </svg>
-    </button>
+  <section class="auth-form-wrap">
+    <div class="auth-form">
+      <h2 class="display" id="auth-title">Welcome back</h2>
+      <p class="muted" id="auth-subtitle">Sign in to continue practising.</p>
 
-    <!-- Bottom Right Preview Button (Direct Entry) -->
-    
+      <form id="auth-form" novalidate>
+        <div class="field" id="name-field" hidden>
+          <label class="label" for="full-name">Full name</label>
+          <input class="input" id="full-name" name="name" autocomplete="name" maxlength="100">
+        </div>
+        <div class="field">
+          <label class="label" for="email">Email</label>
+          <input class="input" id="email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="field">
+          <label class="label" for="password">Password</label>
+          <input class="input" id="password" name="password" type="password" autocomplete="current-password" minlength="8" required>
+        </div>
+        <div class="form-error" id="form-error" role="alert" hidden></div>
+        <button class="btn btn-primary btn-lg btn-block" id="submit-btn" type="submit">Sign in</button>
+      </form>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="toast-msg">
-        <span id="toast-icon">✨</span>
-        <span id="toast-text">Signed in successfully</span>
+      <p class="auth-switch"><span id="switch-prompt">New here?</span> <button type="button" id="switch-btn">Create an account</button></p>
     </div>
+  </section>
+</main>
+{% endblock %}
 
-    <!-- Scripts -->
-    <script src="/static/plexus.js"></script>
-    <script>
-        let isSignUp = false;
+{% block scripts %}
+<script>
+  let signUp = false;
+  const copy = {
+    in:  { title: "Welcome back", sub: "Sign in to continue practising.", btn: "Sign in", prompt: "New here?", link: "Create an account" },
+    up:  { title: "Create your account", sub: "Free, and takes ten seconds.", btn: "Create account", prompt: "Already have an account?", link: "Sign in" },
+  };
 
-        function showToast(text, icon = "✨") {
-            const toast = document.getElementById("toast");
-            document.getElementById("toast-text").innerText = text;
-            document.getElementById("toast-icon").innerText = icon;
-            toast.classList.add("show");
-            setTimeout(() => {
-                toast.classList.remove("show");
-            }, 3000);
-        }
+  function render() {
+    const c = signUp ? copy.up : copy.in;
+    $("#auth-title").textContent = c.title;
+    $("#auth-subtitle").textContent = c.sub;
+    $("#submit-btn").textContent = c.btn;
+    $("#switch-prompt").textContent = c.prompt;
+    $("#switch-btn").textContent = c.link;
+    $("#name-field").hidden = !signUp;
+    $("#password").autocomplete = signUp ? "new-password" : "current-password";
+    $("#form-error").hidden = true;
+  }
 
-        function toggleAuthMode() {
-            isSignUp = !isSignUp;
-            const title = document.getElementById("auth-title");
-            const subtitle = document.getElementById("auth-subtitle");
-            const btnText = document.getElementById("btn-text");
-            const nameGroup = document.getElementById("name-group");
-                        const switchPrompt = document.getElementById("switch-prompt");
-            const switchLink = document.getElementById("switch-link");
+  $("#switch-btn").addEventListener("click", () => { signUp = !signUp; render(); (signUp ? $("#full-name") : $("#email")).focus(); });
 
-            if (isSignUp) {
-                title.innerText = "Create Account";
-                subtitle.innerText = "Start practicing with your AI mock interviewer.";
-                btnText.innerText = "Create Account";
-                nameGroup.style.display = "flex";
-                document.getElementById("full-name").required = true;
-                document.getElementById("password").autocomplete = "new-password";
-                switchPrompt.innerText = "Already have an account?";
-                switchLink.innerText = "Sign in";
-            } else {
-                title.innerText = "Welcome back!";
-                subtitle.innerText = "Ready to ace your next interview?";
-                btnText.innerText = "Sign In";
-                nameGroup.style.display = "none";
-                document.getElementById("full-name").required = false;
-                document.getElementById("password").autocomplete = "current-password";
-                switchPrompt.innerText = "Don't have an account?";
-                switchLink.innerText = "Sign up";
-            }
-        }
-
-        async function handleAuthSubmit(event) {
-            event.preventDefault();
-            const email = document.getElementById("email").value.trim();
-            const password = document.getElementById("password").value;
-            const name = document.getElementById("full-name").value.trim();
-            const btn = document.getElementById("submit-btn");
-            const btnText = document.getElementById("btn-text");
-            btn.disabled = true;
-            btnText.textContent = isSignUp ? "Creating account..." : "Signing in...";
-
-            try {
-                const response = await fetch(isSignUp ? "/signup" : "/login", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ name, email, password })
-                });
-                const data = await response.json();
-                if (!response.ok) throw new Error(data.error || "Sign-in failed.");
-                showToast(isSignUp ? "Account created. Welcome!" : "Welcome back!", "🚀");
-                window.location.href = "/interview";
-            } catch (error) {
-                showToast(error.message || "Could not sign in. Please try again.", "⚠️");
-                btn.disabled = false;
-                btnText.textContent = isSignUp ? "Create Account" : "Sign In";
-            }
-        }
-
-        function refreshPlexus() {
-            if (window.resetPlexusParticles) {
-                window.resetPlexusParticles();
-                showToast("Background neural graph regenerated!", "🔄");
-            }
-        }
-    </script>
-</body>
-</html>
-
+  $("#auth-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const btn = $("#submit-btn");
+    const err = $("#form-error");
+    err.hidden = true;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span>';
+    try {
+      await api(signUp ? "/signup" : "/login", {
+        method: "POST",
+        body: { name: $("#full-name").value.trim(), email: $("#email").value.trim(), password: $("#password").value },
+      });
+      window.location.href = "/interview";
+    } catch (error) {
+      err.textContent = error.message;
+      err.hidden = false;
+      btn.disabled = false;
+      render();
+      err.hidden = false;
+    }
+  });
+</script>
+{% endblock %}

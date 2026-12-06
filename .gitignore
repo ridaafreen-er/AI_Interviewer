@@ -1,5 +1,7 @@
 .env
-users.db
 *.db
 __pycache__/
-*.py[cod
+*.py[cod]
+.venv/
+venv/
+.DS_Store

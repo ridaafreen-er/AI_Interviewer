@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Coding practice{% endblock %}
+{% block body_class %}wide{% endblock %}
+{% block head %}
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css">
+{% endblock %}
+
+{% block content %}
+<main class="coding-page">
+  <!-- Problem list -->
+  <aside class="problem-list">
+    <div class="problem-list-head">
+      <input class="input" id="search" type="search" placeholder="Search problems or topics" aria-label="Search problems">
+      <div class="seg" id="seg-level" style="width:100%">
+        <button type="button" data-value="all" aria-pressed="true" style="flex:1">All</button>
+        <button type="button" data-value="Easy" aria-pressed="false" style="flex:1">Easy</button>
+        <button type="button" data-value="Medium" aria-pressed="false" style="flex:1">Medium</button>
+        <button type="button" data-value="Hard" aria-pressed="false" style="flex:1">Hard</button>
+      </div>
+    </div>
+    <div class="problem-list-body" id="problem-list"></div>
+    <div class="problem-list-foot">
+      <span class="eyebrow">From LeetCode</span>
+      <button class="btn btn-secondary btn-sm btn-block" id="lc-daily"><svg class="i i-sm"><use href="#i-calendar"/></svg>Today's daily problem</button>
+      <button class="btn btn-secondary btn-sm btn-block" id="lc-random"><svg class="i i-sm"><use href="#i-shuffle"/></svg>Random problem</button>
+    </div>
+  </aside>
+
+  <!-- Problem statement -->
+  <section class="problem" id="problem">
+    <div class="problem-inner"><div class="empty">Choose a problem to begin.</div></div>
+  </section>
+
+  <!-- Editor and results -->
+  <section class="workspace">
+    <div class="editor-bar">
+      <select class="select" id="lang" aria-label="Language">
+        <option value="python">Python</option>
+        <option value="javascript">JavaScript</option>
+      </select>
+      <button class="btn btn-ghost btn-sm" id="reset-code" title="Reset to starter code"><svg class="i i-sm"><use href="#i-reset"/></svg>Reset</button>
+      <span class="grow"></span>
+      <span class="timer" id="timer" title="Time on this problem"><span id="timer-val">0:00</span></span>
+      <button class="btn btn-secondary btn-sm" id="run-btn" title="Run the example tests (Ctrl+')"><svg class="i i-sm"><use href="#i-play"/></svg>Run</button>
+      <button class="btn btn-primary btn-sm" id="submit-btn" title="Run every test, including hidden ones (Ctrl+Enter)">Submit</button>
+      <a class="btn btn-primary btn-sm" id="lc-link" target="_blank" rel="noopener" hidden>Submit on LeetCode<svg class="i i-sm"><use href="#i-external"/></svg></a>
+    </div>
+    <div class="editor" id="editor"></div>
+    <div class="results">
+      <div class="results-head" role="tablist">
+        <button class="tab" role="tab" data-tab="tests" aria-selected="true">Test results</button>
+        <button class="tab" role="tab" data-tab="console" aria-selected="false">Console</button>
+        <span class="grow"></span>
+        <span class="subtle" id="run-status"></span>
+      </div>
+      <div class="results-body" id="tab-tests"><div class="empty" style="padding:20px">Run your code to see results.</div></div>
+      <div class="results-body" id="tab-console" hidden><pre class="console-out" id="console-out">Nothing printed yet.</pre></div>
+    </div>
+  </section>
+</main>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/javascript/javascript.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+<script src="{{ url_for('static', filename='js/coding.js') }}"></script>
+{% endblock %}

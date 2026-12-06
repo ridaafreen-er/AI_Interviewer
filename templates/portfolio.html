@@ -1,221 +1,156 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Portfolio Intelligence · Minterviewer</title>
-    <link rel="icon" type="image/svg+xml" href="/static/minterviewer_logo.svg">
-    <link rel="stylesheet" href="/static/style.css">
-</head>
-<body class="portfolio-page">
+{% extends "base.html" %}
+{% block title %}Resume review{% endblock %}
 
-<div class="top-bar">
-    <div class="nav-content" onclick="window.location.href='/interview';" style="cursor: pointer;">
-        <img src="/static/minterviewer_logo.svg" class="nav-logo" alt="Minterviewer Logo" style="width: 34px; height: 34px; border-radius: 8px;">
-        <span class="brand-name">Minterviewer <span style="font-size: 12px; color: #00e5a3; font-weight: 500;">[Portfolio IQ]</span></span>
-    </div>
-    <div class="nav-links">
-        <a href="/interview" class="nav-link">🎙️ Voice Studio</a>
-        <a href="/quiz" class="nav-link">Technical Quiz</a>
-        <a href="/portfolio_page" class="nav-link" style="opacity: 1; color: #00e5a3; font-weight: bold;">Portfolio Analysis</a>
-        <a href="/logout" class="nav-link" style="color: #cbd5e1; border: 1px solid rgba(0, 229, 163, 0.3); padding: 4px 12px; border-radius: 20px; font-size: 12px;">Sign Out</a>
-    </div>
-</div>
+{% block content %}
+<main class="page">
+  <div class="page-head">
+    <div class="eyebrow">Resume review</div>
+    <h1 class="display">Does your resume show impact?</h1>
+    <p class="lede">Upload a resume or a project folder. You'll see which skills a recruiter's scan picks up, where you show measurable results, and which phrases weaken your bullets.</p>
+  </div>
 
-<div class="container portfolio-container" id="chat-container">
-    <div class="portfolio-heading">
-        <h2 class="portfolio-title">Portfolio Intelligence</h2>
-        <p class="portfolio-subtitle">Expert analysis of your technical profile and professional impact.</p>
-    </div>
-
-    <div id="portfolio-content">
-        <div class="portfolio-editor">
-            <label class="portfolio-label" for="portfolio-text">Portfolio Content</label>
-            <div class="portfolio-import-row">
-                <input id="portfolio-folder" class="portfolio-folder-input" type="file" webkitdirectory directory multiple accept=".txt,.md,.py,.js,.jsx,.ts,.tsx,.html,.css,.json,.yml,.yaml,.java,.c,.h,.cpp,.go,.rs,.php,.rb,.sql" aria-label="Choose a project folder">
-                <button type="button" class="portfolio-import-button" onclick="document.getElementById('portfolio-folder').click()">＋ Import project folder</button>
-                <input id="resume-file" class="portfolio-folder-input" type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Choose a PDF or DOCX resume">
-                <button type="button" class="portfolio-import-button" onclick="document.getElementById('resume-file').click()">＋ Upload resume (PDF/DOCX)</button>
-            </div>
-            <div class="portfolio-import-status-row">
-                <span id="folder-status" class="portfolio-folder-status">Folder text/code is read in your browser.</span>
-                <span id="resume-status" class="portfolio-folder-status">PDF/DOCX text is extracted by the app, then shown for review.</span>
-            </div>
-            <textarea id="portfolio-text" placeholder="Describe your role and project impact, or import a project folder above..." class="portfolio-textarea"></textarea>
-            
-            <div class="portfolio-submit-row">
-                <button id="portfolio-generate" class="nextModule portfolio-generate" onclick="analyzePortfolio()">Generate Report ➜</button>
-            </div>
+  <div class="resume-grid">
+    <section class="card card-pad">
+      <div class="drop">
+        <label>
+          <input id="resume-file" type="file" accept=".pdf,.docx">
+          <span class="drop-icon"><svg class="i"><use href="#i-file"/></svg></span>
+          <span><strong>Upload resume</strong><span id="resume-status">PDF or DOCX, up to 10 MB</span></span>
+        </label>
+        <label>
+          <input id="folder-input" type="file" webkitdirectory directory multiple>
+          <span class="drop-icon"><svg class="i"><use href="#i-folder"/></svg></span>
+          <span><strong>Import project folder</strong><span id="folder-status">README and code, read in your browser</span></span>
+        </label>
+      </div>
+      <div class="field">
+        <label class="label" for="resume-text">Text to analyse</label>
+        <textarea class="textarea" id="resume-text" rows="16" placeholder="Paste your resume, or describe a project: what you built, your role, the tools, and the results."></textarea>
+      </div>
+      <div class="row-between" style="margin-top:14px">
+        <span class="subtle" id="text-count">0 words</span>
+        <div class="row">
+          <button class="btn btn-ghost" id="clear-btn">Clear</button>
+          <button class="btn btn-primary" id="analyze-btn">Analyse<svg class="i"><use href="#i-arrow-right"/></svg></button>
         </div>
-    </div>
+      </div>
+    </section>
 
-    <div id="portfolio-results" style="display: none;">
-        <div class="portfolio-report-card">
-            <div class="report-header">
-                <div>
-                    <h3 class="report-title">Analysis Report</h3>
-                    <p id="report-date" class="report-date"></p>
-                </div>
-                <div class="report-score-block">
-                    <div class="report-score"><span id="portfolio-score">0</span><span class="report-score-max">/100</span></div>
-                    <div class="report-score-label">Strength Score</div>
-                </div>
-            </div>
+    <aside id="report">
+      <div class="card card-pad">
+        <h3>What gets checked</h3>
+        <ul class="fb-list" style="margin-top:12px">
+          <li><svg class="i i-sm ok"><use href="#i-check"/></svg><span>Named tools and technologies, grouped the way recruiters scan</span></li>
+          <li><svg class="i i-sm ok"><use href="#i-check"/></svg><span>Numbers that prove impact: %, users, latency, money</span></li>
+          <li><svg class="i i-sm ok"><use href="#i-check"/></svg><span>Strong action verbs versus passive phrases</span></li>
+          <li><svg class="i i-sm ok"><use href="#i-check"/></svg><span>Length: enough detail without padding</span></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+</main>
+{% endblock %}
 
-            <div class="report-metrics">
-                <div class="report-metric">
-                    <h4 class="report-metric-title">Technical Core</h4>
-                    <div id="skills-found" class="report-metric-content"></div>
-                </div>
-                <div class="report-metric">
-                    <h4 class="report-metric-title">Impact Velocity</h4>
-                    <div id="impacts-found" class="report-metric-content"></div>
-                </div>
-                <div class="report-metric">
-                    <h4 class="report-metric-title">Communication Tone</h4>
-                    <div id="tone-score" class="report-metric-content"></div>
-                </div>
-            </div>
-
-            <div class="report-feedback">
-                <h4 class="report-feedback-title">Strategic Feedback</h4>
-                <ul id="portfolio-feedback-list" class="report-feedback-list"></ul>
-            </div>
-
-            <div class="report-actions">
-                <button class="nextModule" onclick="window.location.href='/quiz'">Take Technical Quiz ➜</button>
-                <button class="nextModule report-reset" onclick="location.reload()">Reset Analysis</button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- <div class="chat-input-bar">
-    <button class="icon-btn next" title="Back to Interview" onclick="window.location.href='/';">🏠</button>
-</div> -->
-
+{% block scripts %}
 <script>
-    document.getElementById("portfolio-folder").addEventListener("change", importPortfolioFolder);
-    const textExtensions = new Set(["txt","md","py","js","jsx","ts","tsx","html","css","json","yml","yaml","java","c","h","cpp","go","rs","php","rb","sql"]);
-    const skipFolders = new Set([".git","node_modules","venv",".venv","__pycache__","dist","build","target"]);
+  const TEXT_EXT = new Set(["txt","md","py","js","jsx","ts","tsx","html","css","json","yml","yaml","java","c","h","cpp","go","rs","php","rb","sql","kt","swift"]);
+  const SKIP_DIRS = new Set([".git","node_modules","venv",".venv","__pycache__","dist","build","target",".next"]);
+  const textarea = $("#resume-text");
 
-    async function importPortfolioFolder(event) {
-        const files = Array.from(event.target.files || []);
-        if (!files.length) return;
-        const selected = files.filter(file => {
-            const path = file.webkitRelativePath || file.name;
-            const parts = path.split("/");
-            const extension = file.name.includes(".") ? file.name.split(".").pop().toLowerCase() : "";
-            return textExtensions.has(extension) && !parts.some(part => skipFolders.has(part.toLowerCase()));
-        }).slice(0, 40);
-        if (!selected.length) {
-            document.getElementById("folder-status").textContent = "No supported text or code files found in that folder.";
-            return;
-        }
-        let remaining = 300000;
-        const sections = [];
-        for (const file of selected) {
-            if (remaining <= 0) break;
-            if (file.size > 120000) continue;
-            const content = (await file.text()).slice(0, remaining);
-            if (!content.trim()) continue;
-            const path = file.webkitRelativePath || file.name;
-            sections.push("===== " + path + " =====\n" + content);
-            remaining -= content.length;
-        }
-        if (!sections.length) {
-            document.getElementById("folder-status").textContent = "No readable files under the import size limit were found.";
-            return;
-        }
-        document.getElementById("portfolio-text").value = sections.join("\n\n");
-        document.getElementById("folder-status").textContent = `Imported ${sections.length} files. Review the text before generating your report.`;
+  function updateCount() {
+    const n = (textarea.value.match(/\S+/g) || []).length;
+    $("#text-count").textContent = `${n.toLocaleString()} words`;
+  }
+  textarea.addEventListener("input", updateCount);
+
+  function appendText(heading, body) {
+    const block = `===== ${heading} =====\n${body}`;
+    textarea.value = textarea.value.trim() ? `${textarea.value.trim()}\n\n${block}` : block;
+    updateCount();
+  }
+
+  $("#resume-file").addEventListener("change", async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const status = $("#resume-status");
+    if (file.size > 10 * 1024 * 1024) { status.textContent = "Too large. The maximum is 10 MB."; return; }
+    status.textContent = "Extracting text...";
+    const form = new FormData();
+    form.append("resume", file);
+    try {
+      const res = await fetch("/extract-resume", { method: "POST", body: form });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Could not read this file.");
+      appendText(`Resume: ${data.filename}`, data.text);
+      status.textContent = `Added ${data.filename}`;
+    } catch (err) {
+      status.textContent = err.message;
+    } finally {
+      e.target.value = "";
     }
+  });
 
-    document.getElementById("resume-file").addEventListener("change", uploadResume);
-
-    async function uploadResume(event) {
-        const file = event.target.files && event.target.files[0];
-        if (!file) return;
-        const status = document.getElementById("resume-status");
-        if (file.size > 10 * 1024 * 1024) {
-            status.textContent = "File is too large. Maximum size is 10 MB.";
-            event.target.value = "";
-            return;
-        }
-
-        status.textContent = "Extracting resume text...";
-        const formData = new FormData();
-        formData.append("resume", file);
-        try {
-            const response = await fetch("/extract-resume", { method: "POST", body: formData });
-            const data = await response.json();
-            if (!response.ok || data.error) throw new Error(data.error || "Could not extract this file.");
-            const textarea = document.getElementById("portfolio-text");
-            const heading = "===== Resume: " + data.filename + " =====\n";
-            textarea.value = textarea.value.trim()
-                ? textarea.value.trim() + "\n\n" + heading + data.text
-                : heading + data.text;
-            status.textContent = "Text extracted from " + data.filename + ". Review it before generating your report.";
-        } catch (error) {
-            status.textContent = error.message || "Resume extraction failed.";
-        } finally {
-            event.target.value = "";
-        }
+  $("#folder-input").addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []).filter((f) => {
+      const parts = (f.webkitRelativePath || f.name).split("/");
+      const ext = f.name.includes(".") ? f.name.split(".").pop().toLowerCase() : "";
+      return TEXT_EXT.has(ext) && f.size <= 120000 && !parts.some((p) => SKIP_DIRS.has(p.toLowerCase()));
+    });
+    // README files first: they describe the project best.
+    files.sort((a, b) => /readme/i.test(b.name) - /readme/i.test(a.name));
+    let budget = 300000, added = 0;
+    for (const f of files.slice(0, 40)) {
+      if (budget <= 0) break;
+      const content = (await f.text()).slice(0, budget);
+      if (!content.trim()) continue;
+      appendText(f.webkitRelativePath || f.name, content);
+      budget -= content.length;
+      added++;
     }
+    $("#folder-status").textContent = added ? `Imported ${added} files` : "No readable text files found";
+    e.target.value = "";
+  });
 
-    function analyzePortfolio() {
-        const text = document.getElementById("portfolio-text").value;
-        if (!text.trim()) {
-            alert("Paste portfolio text or import a project folder first.");
-            return;
-        }
+  $("#clear-btn").addEventListener("click", () => { textarea.value = ""; updateCount(); textarea.focus(); });
 
-        const btn = document.getElementById("portfolio-generate");
-        btn.innerText = "Analyzing...";
-        btn.disabled = true;
-
-        fetch("/analyze-portfolio", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ portfolio_text: text })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.error) {
-                alert(data.error);
-                return;
-            }
-
-            document.getElementById("portfolio-content").style.display = "none";
-            document.getElementById("portfolio-results").style.display = "block";
-            
-            document.getElementById("portfolio-score").innerText = data.score;
-            document.getElementById("skills-found").innerText = data.skills.length > 0 ? data.skills.join(", ") : "None detected";
-            document.getElementById("impacts-found").innerText = data.impacts.length > 0 ? data.impacts.join(", ") : "None detected";
-            document.getElementById("tone-score").innerText = data.tone;
-
-            const feedbackList = document.getElementById("portfolio-feedback-list");
-            feedbackList.innerHTML = "";
-            if (data.feedback.length === 0) {
-                const li = document.createElement("li");
-                li.innerText = "Great job! Your portfolio looks strong and professional.";
-                feedbackList.appendChild(li);
-            } else {
-                data.feedback.forEach(item => {
-                    const li = document.createElement("li");
-                    li.innerText = item;
-                    feedbackList.appendChild(li);
-                });
-            }
-        })
-        .catch(err => {
-            console.error("Analysis error:", err);
-            alert("An error occurred during analysis.");
-        })
-        .finally(() => {
-            btn.innerText = "Analyze Portfolio ➜";
-            btn.disabled = false;
-        });
+  $("#analyze-btn").addEventListener("click", async () => {
+    if (!textarea.value.trim()) { toast("Paste or upload something to analyse first."); return; }
+    const btn = $("#analyze-btn");
+    btn.disabled = true;
+    try {
+      const r = await api("/analyze-portfolio", { method: "POST", body: { portfolio_text: textarea.value } });
+      renderReport(r);
+    } catch (e) {
+      toast(e.message);
+    } finally {
+      btn.disabled = false;
     }
+  });
+
+  function renderReport(r) {
+    const tags = (items, cls = "") => items.length ? `<div class="tag-list">${items.map((t) => `<span class="pill ${cls}">${escapeHtml(t)}</span>`).join("")}</div>` : '<p class="subtle" style="margin:6px 0 0">None found</p>';
+    const groups = Object.entries(r.skills);
+    $("#report").innerHTML = `
+      <div class="card fade-in">
+        <div class="card-body">
+          <div class="feedback-top" style="gap:16px">
+            <div class="score-big">${r.score}<small>/100</small></div>
+            <div><h3>${r.score >= 75 ? "Strong" : r.score >= 50 ? "Decent. Add more evidence" : "Needs more substance"}</h3><p class="subtle" style="margin:4px 0 0">${r.word_count.toLocaleString()} words analysed</p></div>
+          </div>
+          <hr class="divider">
+          <div class="eyebrow">Next steps</div>
+          <ul class="fb-list">${r.feedback.map((f) => `<li>${icon("arrow-right", "i-sm miss")}<span>${escapeHtml(f)}</span></li>`).join("")}</ul>
+          <hr class="divider">
+          <div class="eyebrow">Skills detected</div>
+          ${groups.length ? groups.map(([g, s]) => `<div class="skill-group"><span class="subtle">${escapeHtml(g)}</span>${tags(s)}</div>`).join("") : '<p class="subtle">No recognised technologies.</p>'}
+          <hr class="divider">
+          <div class="eyebrow">Impact</div>
+          <div class="skill-group"><span class="subtle">Action verbs</span>${tags(r.verbs, "pill-accent")}</div>
+          <div class="skill-group"><span class="subtle">Numbers and metrics</span>${tags(r.metrics, "pill-easy")}</div>
+          ${r.weak_phrases.length ? `<div class="skill-group"><span class="subtle">Passive phrases to rewrite</span>${tags(r.weak_phrases, "pill-hard")}</div>` : ""}
+        </div>
+      </div>`;
+    $("#report").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
 </script>
-
-</body>
-</html>
+{% endblock %}

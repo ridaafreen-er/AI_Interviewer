@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Minterviewer{% endblock %} · Minterviewer</title>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='img/logo.svg') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap">
+  {% block head %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {% include "_icons.html" %}
+
+  {% block topbar %}
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="{{ url_for('interview_page') }}">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="">
+        <span class="brand-name">Minterviewer</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="{{ url_for('interview_page') }}" class="{{ 'active' if active == 'interview' }}">Interview</a>
+        <a href="{{ url_for('coding_page') }}" class="{{ 'active' if active == 'coding' }}">Coding</a>
+        <a href="{{ url_for('quiz_page') }}" class="{{ 'active' if active == 'quiz' }}">Quiz</a>
+        <a href="{{ url_for('resume_page') }}" class="{{ 'active' if active == 'resume' }}">Resume</a>
+      </nav>
+      <div class="topbar-right">
+        <span class="user-name">{{ user_name }}</span>
+        <span class="avatar" aria-hidden="true">{{ user_initial }}</span>
+        <a class="btn btn-ghost btn-sm" href="{{ url_for('logout') }}" title="Sign out">
+          <svg class="i i-sm"><use href="#i-logout"/></svg><span class="signout-label">Sign out</span>
+        </a>
+      </div>
+    </div>
+  </header>
+  {% endblock %}
+
+  {% block content %}{% endblock %}
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/common.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
