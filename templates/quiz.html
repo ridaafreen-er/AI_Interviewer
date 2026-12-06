@@ -47,7 +47,7 @@
       </div>
       <div class="row">
         <button class="btn btn-secondary" id="topics-btn">All topics</button>
-        <button class="btn btn-primary" id="retry-btn"><svg class="i"><use href="#i-refresh"/></svg>Retake</button>
+        <button class="btn btn-primary" id="retry-btn"><svg class="i"><use href="#i-refresh"/></svg>Run it back</button>
       </div>
     </div>
     <div class="summary-stats" id="r-stats" style="grid-template-columns:repeat(3,1fr)"></div>
@@ -138,7 +138,7 @@
     renderBest();
 
     $("#r-topic").textContent = quiz.name;
-    $("#r-title").textContent = correct >= 9 ? "Excellent. Interview ready" : correct >= 7 ? "Solid. A couple of gaps to close" : correct >= 5 ? "Halfway there" : "Worth another pass";
+    $("#r-title").textContent = correct >= 9 ? "Ate. Interview ready" : correct >= 7 ? "Solid. A couple of gaps to close" : correct >= 5 ? "Halfway there" : "Not it yet. Run it back";
     $("#r-stats").innerHTML = [[`${correct}/${total}`, "Correct"], [`${Math.round((correct / total) * 100)}%`, "Score"], [formatClock((Date.now() - quiz.startedAt) / 1000), "Time taken"]]
       .map(([v, l]) => `<div class="stat"><div class="stat-val">${v}</div><div class="stat-label">${l}</div></div>`).join("");
     const missed = quiz.items.map((q, k) => ({ q, k })).filter(({ q, k }) => quiz.answers[k] !== q.answer);

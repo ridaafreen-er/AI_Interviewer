@@ -1,6 +1,6 @@
 # Redesign: what changed and why
 
-This document explains the redesign of Minterviewer, change by change. For each change it shows **how it worked before**, **what it does now**, and **why**, with the old and new code side by side.
+This document explains the redesign of lockinterview (previously Minterviewer), change by change. For each change it shows **how it worked before**, **what it does now**, and **why**, with the old and new code side by side.
 
 The goals were the ones in the brief:
 

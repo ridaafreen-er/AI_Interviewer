@@ -1,4 +1,6 @@
-# Minterviewer
+# lockinterview
+
+*Lock in before the real one.*
 
 A voice-first mock interview app. The interviewer asks real questions out loud, listens to your spoken answer, and scores it against a rubric of what strong answers cover. It also includes coding practice with tests that run in your browser, technical quizzes, and a resume review.
 

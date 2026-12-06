@@ -643,7 +643,7 @@ class Interview {
     const best = answered.reduce((a, r) => (r.evaluation.score > a.evaluation.score ? r : a));
 
     $("#sum-eyebrow").textContent = `${this.trackName} · ${answered.length} of ${this.questions.length} answered`;
-    $("#sum-title").textContent = avg >= 75 ? "Strong session" : avg >= 55 ? "Good session, a few gaps" : "Useful practice. Keep going";
+    $("#sum-title").textContent = avg >= 75 ? "You ate that" : avg >= 55 ? "Solid session. A few gaps to close" : "Useful practice. Keep locking in";
     $("#sum-stats").innerHTML = [
       [avg, "Average score"],
       [answered.length, "Questions answered"],

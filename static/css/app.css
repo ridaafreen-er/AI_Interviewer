@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Minterviewer design system
+   lockinterview design system
    One palette, one type scale, one set of components used by every page.
    ========================================================================== */
 
@@ -90,6 +90,10 @@ code { font-family: var(--font-mono); font-size: .88em; background: var(--surfac
 .brand { display: flex; align-items: center; gap: 10px; color: var(--ink); font-weight: 600; letter-spacing: -.01em; }
 .brand:hover { text-decoration: none; }
 .brand img { width: 28px; height: 28px; }
+.brand-name { font-weight: 500; letter-spacing: -.02em; }
+.brand-name b { font-weight: 650; color: var(--accent); }
+.auth-panel .brand-name b { color: #fff; }
+.auth-panel .brand-name { color: rgba(255,255,255,.8); }
 .nav { display: flex; gap: 2px; }
 .nav a { color: var(--ink-2); padding: 7px 12px; border-radius: 8px; font-size: 14px; font-weight: 500; }
 .nav a:hover { background: var(--surface-2); color: var(--ink); text-decoration: none; }

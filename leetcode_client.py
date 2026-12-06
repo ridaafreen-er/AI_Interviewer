@@ -20,7 +20,7 @@ GRAPHQL_URL = "https://leetcode.com/graphql"
 HEADERS = {
     "Content-Type": "application/json",
     "Referer": "https://leetcode.com/problemset/",
-    "User-Agent": "Mozilla/5.0 (compatible; Minterviewer/1.0)",
+    "User-Agent": "Mozilla/5.0 (compatible; lockinterview/1.0)",
 }
 TIMEOUT_S = 8
 _cache = {}
